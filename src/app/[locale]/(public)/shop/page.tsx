@@ -13,10 +13,14 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 async function getPublicShops(): Promise<TShop[]> {
-  const response = await getAllShopsIsPublic({ page: 1, limit: 48 });
-  const payload = response?.data?.data ?? response?.data ?? [];
-
-  return Array.isArray(payload) ? payload : [];
+  try {
+    const response = await getAllShopsIsPublic({ page: 1, limit: 48 });
+    const payload = response?.data?.data ?? response?.data ?? [];
+    return Array.isArray(payload) ? payload : [];
+  } catch (error) {
+    console.warn('Failed to fetch public shops during build:', error);
+    return [];
+  }
 }
 
 export default async function Page() {

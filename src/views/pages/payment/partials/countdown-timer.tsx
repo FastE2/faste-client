@@ -10,7 +10,7 @@ interface CountdownTimerProps {
 
 export default function CountdownTimer({
   onTimeExpired,
-  durationSeconds = 86400,
+  durationSeconds = 300,
   timeCreated,
 }: CountdownTimerProps) {
   const getInitialTime = () => {

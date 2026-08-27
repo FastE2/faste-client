@@ -72,17 +72,22 @@ async function getProductsData(): Promise<TProps> {
   }
 }
 
+async function getCategoriesData() {
+  try {
+    const res = await getAllCategories({ page: 1, limit: 20 });
+    const payload = res?.data;
+    return Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : []);
+  } catch (error) {
+    console.warn('Failed to fetch categories:', error);
+    return [];
+  }
+}
+
 async function HomeContent() {
-  const [products, categoriesResponse] = await Promise.all([
+  const [products, categories] = await Promise.all([
     getProductsData(),
-    getAllCategories({ page: 1, limit: 20 }),
+    getCategoriesData(),
   ]);
-  const categoryPayload = categoriesResponse?.data;
-  const categories = Array.isArray(categoryPayload)
-    ? categoryPayload
-    : Array.isArray(categoryPayload?.data)
-      ? categoryPayload.data
-      : [];
 
   return <HomePage {...products} categories={categories} />;
 }

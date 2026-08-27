@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from "next/navigation";
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -50,6 +51,10 @@ type OrderDataType = {
 
 export default function OrdersPage() {
   const { t } = useTranslation();
+  const searchParams = useSearchParams();
+  const page = Number(searchParams.get('page')) || 1;
+  const limit = Number(searchParams.get('limit')) || 10;
+  const [totalItem, setTotalItem] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
 
   const tabs: { value: OrderStatus | ''; label: string }[] = [
@@ -183,11 +188,12 @@ export default function OrdersPage() {
     setIsLoading(true);
     try {
       const res = await getAllOrdersByUser({
-        page: 1,
-        limit: 10,
+        page,
+        limit,
         status: activeTab || undefined,
       });
       setOrders(groupOrdersForUI(res.data.data) as any);
+      setTotalItem(res.data.totalItem || 0);
     } catch (error) {
       // console.log(error);
     } finally {
@@ -198,7 +204,7 @@ export default function OrdersPage() {
   useEffect(() => {
     fetchDataOrders();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  }, [activeTab, page, limit]);
 
 
   return (
@@ -258,6 +264,9 @@ export default function OrdersPage() {
       <OrderList
         orders={orders}
         isLoading={isLoading}
+        page={page}
+        limit={limit}
+        totalItem={totalItem}
         handleProductRating={handleProductRating}
         handleConfirnReceived={handleConfirnReceived}
       />

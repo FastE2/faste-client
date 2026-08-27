@@ -69,11 +69,8 @@ export default function PaymentPage({ id }: TProps) {
       setIsLoading(true);
       try {
         const res = await getDetailOrderTXById(id);
-        if (res.statusCode !== 200) {
-          throw new Error();
-        }
-        // console.log('Transaction data:', res.data);
-        setTransactionData(res.data);
+        if (!res) throw new Error('No data');
+        setTransactionData(res.data || res);
       } catch (error) {
         router.push(ROUTE_CONFIG.HOME);
       } finally {

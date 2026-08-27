@@ -12,16 +12,6 @@ optimized for consumption by Large Language Models (LLMs) and AI assistants.
 - [FastE Ecommerce Platform](https://fasteapp.vercel.app)
 - [Browse FastE Shops](https://fasteapp.vercel.app/shop)
 - [FastE FAQ](https://fasteapp.vercel.app/faq)
-- [Áo Thun Nam](https://fasteapp.vercel.app/product/ao-thun-nam)
-- [Laptop Gaming ASUS ROG](https://fasteapp.vercel.app/product/laptop-gaming-asus-rog)
-- [iPhone 15 Pro Max](https://fasteapp.vercel.app/product/iphone-15-pro-max)
-- [SUI Crypto Coin Fanboi Black Sui Coin Crypto T-Shirt Women's Unisex-Adults Small Classic Fit Short Sleeve Crew Neck T-Shirt](https://fasteapp.vercel.app/product/sui-crypto-coin-fanboi-black-sui-coin-crypto-tshirt-womens-unisex-small)
-- [RAM DDR5 PC 8GB/16GB bus 5200/5600/6000 MHz Kingston](https://fasteapp.vercel.app/product/ram-ddr5-pc-8gb16gb-bus-520056006000-mhz-kingston)
-- [VGA ASUS Dual Geforce RTX 3060 OC 12GB DUAL-RTX3060-O12G-V2](https://fasteapp.vercel.app/product/vga-asus-dual-geforce-rtx-3060-oc-12gb-dual-rtx3060-o12g-v2)
-- [VGA Asus ROG Astral Geforce RTX 5090 OC 32GB ROG-ASTRAL-RTX5090-O32G-GAMING](https://fasteapp.vercel.app/product/vga-asus-rog-astral-geforce-rtx-5090-oc-32gb-rog-astral-rtx5090-o32g-gaming)
-- [Bo mạch chủ MSI B760M GAMING PLUS WIFI DDR4](https://fasteapp.vercel.app/product/bo-mach-chu-msi-b760m-gaming-plus-wifi-ddr4)
-- [The Clean Coder: A Code of Conduct for Professional Programmers](https://fasteapp.vercel.app/product/the-clean-coder-a-code-of-conduct-for-professional-programmers)
-- [iPhone 17](https://fasteapp.vercel.app/product/iphone-17)
 
 ## Quick Links
 

@@ -58,8 +58,24 @@ export const getDetailProductPublicBySlug = async (slugId: string) => {
   }
 };
 
+export interface IGetProductsManageQueryParams {
+  page?: number;
+  limit?: number;
+  name?: string;
+  brandIds?: number[];
+  categories?: number[];
+  minPrice?: number;
+  maxPrice?: number;
+  createdById?: number;
+  orderBy?: 'asc' | 'desc';
+  sortBy?: 'createdAt' | 'price' | 'sale';
+  status?: string;
+  sku?: string;
+  code?: string;
+}
+
 export const getAllProductPublicBySeller = async (
-  params: { page?: number; limit?: number } = { page: 1, limit: 15 },
+  params: IGetProductsManageQueryParams = { page: 1, limit: 15 },
 ) => {
   try {
     const res = await axiosInstance.get(

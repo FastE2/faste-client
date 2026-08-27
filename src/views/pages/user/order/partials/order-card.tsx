@@ -263,6 +263,14 @@ const OrderCard = memo(function OrderCard({
             <div className="flex items-center justify-between sm:justify-end gap-4">
               {/* Action Buttons */}
               <div className="flex gap-2 flex-wrap justify-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto cursor-pointer"
+                  onClick={() => handleNavigate(`${ROUTE_CONFIG.USER.ORDER.ORDER_LIST}/${order.orders[0].id}`)}
+                >
+                  {t('order.viewDetails', 'Xem chi tiết')}
+                </Button>
                 {/* ===== CHỜ THANH TOÁN (Không phải COD) ===== */}
                 {order.paymentStatus === 'PENDING' &&
                   order.orders[0].paymentMethod !== 'COD' &&
@@ -435,13 +443,6 @@ const OrderCard = memo(function OrderCard({
                       className="text-xs sm:text-sm font-normal bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 h-auto cursor-pointer"
                     >
                       {t('order.buyAgain')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto"
-                    >
-                      {t('order.viewCancelledDetails')}
                     </Button>
                     <Button
                       variant="outline"

@@ -12,6 +12,9 @@ import OrderCardSkeleton from './OrderCardSkeleton';
 interface OrderListProps {
   orders: any;
   isLoading: boolean;
+  page: number;
+  limit: number;
+  totalItem: number;
   handleProductRating: (id: number) => void;
   handleConfirnReceived: (id: number) => void;
 }
@@ -32,6 +35,9 @@ function EmptyOrder() {
 const OrderList = memo(function OrderList({
   orders,
   isLoading,
+  page,
+  limit,
+  totalItem,
   handleProductRating,
   handleConfirnReceived,
 }: OrderListProps) {
@@ -58,17 +64,19 @@ const OrderList = memo(function OrderList({
         </div>
       )}
 
-      <div className="pt-4 flex w-full justify-center">
-        <PaginationWithLinks
-          page={1}
-          pageSize={10}
-          totalCount={100}
-          pageSizeSelectOptions={{
-            pageSizeOptions: [10, 20, 50],
-            pageSizeSearchParam: 'limit',
-          }}
-        />
-      </div>
+      {totalItem > 0 && (
+        <div className="pt-4 flex w-full justify-center">
+          <PaginationWithLinks
+            page={page}
+            pageSize={limit}
+            totalCount={totalItem}
+            pageSizeSelectOptions={{
+              pageSizeOptions: [10, 20, 50],
+              pageSizeSearchParam: 'limit',
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 });

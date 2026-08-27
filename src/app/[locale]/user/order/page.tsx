@@ -6,6 +6,12 @@ export const metadata: Metadata = {
   title: 'Đơn hàng của tôi | FastE'
 }
 
+import { Suspense } from 'react';
+
 export default function Page() {
-  return <OrdersPage />;
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <OrdersPage />
+    </Suspense>
+  );
 }

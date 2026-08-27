@@ -12,7 +12,7 @@ export const createOrder = async (data: CreateOrderType) => {
 
     return res.data;
   } catch (error) {
-    return error;
+    throw error;
   }
 };
 
@@ -27,7 +27,7 @@ export const getAllOrdersByUser = async (
 
     return res.data;
   } catch (error) {
-    return error;
+    throw error;
   }
 };
 
@@ -39,7 +39,7 @@ export const getDetailOrderById = async (id: number) => {
 
     return res.data;
   } catch (error) {
-    return error;
+    throw error;
   }
 };
 
@@ -51,7 +51,7 @@ export const getDetailOrderTXById = async (id: number) => {
 
     return res.data;
   } catch (error) {
-    return error;
+    throw error;
   }
 };
 

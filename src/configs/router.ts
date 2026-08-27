@@ -17,6 +17,7 @@ export const ROUTE_CONFIG = {
     REVIEW_HUB: '/user/review-hub',
     ORDER: {
       ORDER_LIST: '/user/order',
+      DETAIL: '/user/order/:id',
     },
     WALLET: {
       E_WALLER: '/e-wallet',

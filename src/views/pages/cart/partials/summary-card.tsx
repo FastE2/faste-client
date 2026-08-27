@@ -55,7 +55,7 @@ function SummaryCardComponent({
   //   onOrder
   // });
 
-  const isCartPage = pathname === ROUTE_CONFIG.CART;
+  const isCartPage = pathname.endsWith(ROUTE_CONFIG.CART) || pathname === ROUTE_CONFIG.CART;
   const disableCheckout = selectedItems.length <= 0 || isPending;
 
   return (

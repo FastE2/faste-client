@@ -7,9 +7,14 @@ import { NextResponse } from 'next/server';
 export const revalidate = 3600;
 
 export async function GET() {
-  const response = await getAllProductsPublic({ page: 1, limit: 100 });
-  const payload = response?.data?.data ?? response?.data ?? [];
-  const products = Array.isArray(payload) ? (payload as ProductDetail[]) : [];
+  let products: ProductDetail[] = [];
+  try {
+    const response = await getAllProductsPublic({ page: 1, limit: 100 });
+    const payload = response?.data?.data ?? response?.data ?? [];
+    products = Array.isArray(payload) ? (payload as ProductDetail[]) : [];
+  } catch (error) {
+    console.warn('Failed to fetch products for API route during build:', error);
+  }
   const siteUrl = getSiteUrl();
 
   return NextResponse.json({

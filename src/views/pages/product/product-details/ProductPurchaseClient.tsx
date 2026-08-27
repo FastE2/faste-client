@@ -61,7 +61,7 @@ export default function ProductPurchaseClient({ product, images }: Props) {
     setIsAdding(true);
     try {
       const response = await addToCart({ skuId: matchedSku.id, quantity });
-      if (response.status === 201 || response.statusCode === 201) {
+      if (response.success === true) {
         setTotalCartItem(totalCartItem + quantity);
         toastify.success(
           t('common.status.success'),

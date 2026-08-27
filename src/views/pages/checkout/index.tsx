@@ -18,7 +18,8 @@ import { useTranslation } from 'react-i18next';
 import { createOrder } from '@/services/order.service';
 import { CreateOrderType } from '@/types/order';
 import dynamic from 'next/dynamic';
-import { LoadingSpinner } from '@/components/loading/LoadingSpinner';
+import { LoadingSpinner } from "@/components/loading/LoadingSpinner";
+import { toastify } from "@/components/ToastNotification";
 
 const ConfirmModal = dynamic(() => import('./partials/confirm-modal'), {
   loading: () => <LoadingSpinner />,
@@ -159,7 +160,7 @@ export const CheckoutPage = () => {
       if (checkoutItems) {
         payloads = checkoutItems.map((shop) => ({
           shopId: shop.shop.shopid,
-          addressShipId: 1,
+          addressShipId: 1, // hardcoded for now?
           deliveryId: pendingFormData.deliveryId,
           paymentMethod: pendingFormData.paymentMethod,
           cartItemIds: shop.cartItems.map((item: { id: number }) => item.id),
@@ -167,20 +168,19 @@ export const CheckoutPage = () => {
       }
       const res = await createOrder(payloads);
 
-      if (res.statusCode !== 201) throw new Error('Checkout failed');
-      // console.log('payload data', payloads, res);
-
       setSubmitStatus('success');
+      toastify.success('Thành công', 'Đặt hàng thành công!');
       setTimeout(() => {
-        // Handle success - redirect to confirmation page
-        // console.log('Order placed successfully');
+        clearCheckoutItems();
         if (pendingFormData.paymentMethod !== 'COD') {
-          clearCheckoutItems();
           router.push(`${ROUTE_CONFIG.PAYMENT}`);
+        } else {
+          router.push(`${ROUTE_CONFIG.USER.ORDER.ORDER_LIST}`);
         }
       }, 1500);
     } catch (error) {
       console.error('Checkout error:', error);
+      toastify.error('Thất bại', 'Đặt hàng không thành công, vui lòng thử lại!');
       setSubmitStatus('error');
     } finally {
       setIsSubmitting(false);
@@ -188,8 +188,12 @@ export const CheckoutPage = () => {
     }
   };
 
-  const handleOpenConfirmModal = useCallback(() => {
-    setShowConfirmModal(true);
+  const handleOpenConfirmModal = useCallback((e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    // Form submission handles showing the modal now
   }, []);
 
   return (
@@ -388,7 +392,7 @@ export const CheckoutPage = () => {
                 discount={discount}
                 total={total}
                 selectedItems={selectedItems}
-                onOrder={handleOpenConfirmModal}
+                
               />
             </div>
           )}
