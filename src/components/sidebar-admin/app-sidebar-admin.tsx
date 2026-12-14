@@ -27,6 +27,8 @@ import { ADMIN_MENU_ITEMS } from '@/configs/sidebar-items';
 import { NavMainAdmin } from './nav-main-admin';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useAuthStore } from '@/stores/auth.store';
+import { useGetProfile } from '@/hooks/api/queries/useGetProfile';
 
 // This is sample data.
 const data = {
@@ -161,6 +163,16 @@ const data = {
 export function AppSidebarAdmin({
   ...props
 }: React.ComponentProps<typeof Sidebar>) {
+  const storeUser = useAuthStore((state) => state.user);
+  const { data: profileRes } = useGetProfile({ enabled: !storeUser });
+  const profile = storeUser || profileRes?.data;
+
+  const currentUser = {
+    name: profile?.name || 'Admin',
+    email: profile?.email || '',
+    avatar: profile?.avatar || '',
+  };
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <Link href={'/'} className="flex items-center gap-1.5 shrink-0">
@@ -180,7 +192,7 @@ export function AppSidebarAdmin({
         <NavProjects projects={data.projects} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser user={currentUser} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

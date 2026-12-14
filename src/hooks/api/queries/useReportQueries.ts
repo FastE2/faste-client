@@ -8,6 +8,7 @@ import {
   getAdminSalesTrend,
   getAdminTopProducts,
   getAdminTopSellers,
+  getAdminDashboardSummary,
   ReportQueryParams,
 } from '@/services/report.service';
 
@@ -57,5 +58,12 @@ export const useGetAdminTopSellers = (params: ReportQueryParams) => {
   return useQuery({
     queryKey: [QUERY_KEYS.ADMIN_TOP_SELLERS_REPORT, params],
     queryFn: () => getAdminTopSellers(params),
+  });
+};
+
+export const useGetAdminDashboardSummary = (params: ReportQueryParams) => {
+  return useQuery({
+    queryKey: [QUERY_KEYS.ADMIN_OVERVIEW_REPORT, 'summary', params],
+    queryFn: () => getAdminDashboardSummary(params),
   });
 };

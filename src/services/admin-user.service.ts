@@ -42,6 +42,16 @@ export const getAdminSellers = async (params?: TAdminUserListParams) => {
   }
 };
 
+export const getAdminAdmins = async (params?: TAdminUserListParams) => {
+  const res = await axiosInstance.get(`${API_ENDPOINT.USER.INDEX}`, {
+    params: {
+      ...params,
+      role: 'ADMIN',
+    },
+  });
+  return res.data;
+};
+
 export const updateUserStatus = async (
   userId: number,
   status: 'ACTIVE' | 'INACTIVE' | 'BANNED',

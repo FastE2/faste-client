@@ -5,12 +5,15 @@ export type ReportDateRange =
   | 'today'
   | 'last7days'
   | 'last30days'
-  | 'thisMonth';
+  | 'thisMonth'
+  | 'thisYear';
 
 export interface ReportQueryParams {
   dateRange?: ReportDateRange;
   from?: string;
   to?: string;
+  month?: number;
+  year?: number;
   limit?: number;
 }
 
@@ -120,11 +123,28 @@ export const getAdminTopProducts = async (
   return res.data?.data || res.data;
 };
 
+export interface AdminDashboardSummaryRes {
+  overview: AdminOverviewRes;
+  salesTrend: SalesTrendItem[];
+  topProducts: TopProductItem[];
+  topSellers: TopSellerItem[];
+}
+
 export const getAdminTopSellers = async (
   params: ReportQueryParams,
 ): Promise<TopSellersRes> => {
   const res = await axiosInstance.get(
     `${API_ENDPOINT.REPORT.INDEX}/admin/top-sellers`,
+    { params },
+  );
+  return res.data?.data || res.data;
+};
+
+export const getAdminDashboardSummary = async (
+  params: ReportQueryParams,
+): Promise<AdminDashboardSummaryRes> => {
+  const res = await axiosInstance.get(
+    `${API_ENDPOINT.REPORT.INDEX}/admin/dashboard/summary`,
     { params },
   );
   return res.data?.data || res.data;

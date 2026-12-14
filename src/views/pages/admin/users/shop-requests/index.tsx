@@ -73,6 +73,21 @@ export default function ShopRequestListPage() {
     fetchRequests();
   }, []);
 
+  const tabCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      ALL: requestsData.length,
+      PENDING: 0,
+      APPROVED: 0,
+      REJECTED: 0,
+    };
+    for (const req of requestsData) {
+      if (counts[req.status] !== undefined) {
+        counts[req.status] += 1;
+      }
+    }
+    return counts;
+  }, [requestsData]);
+
   const filteredRequests = useMemo(() => {
     let filtered = [...requestsData];
 
@@ -176,14 +191,17 @@ export default function ShopRequestListPage() {
         onValueChange={handleTabChange}
         className="w-full"
       >
-        <TabsList className="w-full h-auto justify-start bg-white border-b rounded-none p-0 mb-6 overflow-x-auto">
+        <TabsList className="inline-flex w-full sm:w-auto h-auto justify-start gap-1 rounded-xl bg-muted/60 p-1 mb-6 overflow-x-auto">
           {TAB_OPTIONS.map((tab) => (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-3"
+              className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm whitespace-nowrap"
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground">
+                {tabCounts[tab.value] ?? 0}
+              </span>
             </TabsTrigger>
           ))}
         </TabsList>

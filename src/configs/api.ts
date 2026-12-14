@@ -91,6 +91,7 @@ export const API_ENDPOINT = {
   },
   NOTIFICATION: {
     INDEX: `${BASE_URL}/notifications`,
+    SEND: `${BASE_URL}/notifications/send`,
   },
   MEDIA: {
     INDEX: `${BASE_URL}/media`,
@@ -99,5 +100,14 @@ export const API_ENDPOINT = {
     ALL: `${BASE_URL}/media/all`,
     PRESIGNED: (filename: string) => `${BASE_URL}/media/presigned/${filename}`,
     PRESIGNED_UPLOAD_URL: `${BASE_URL}/media/upload/presigned-url`,
+  },
+  FLASH_SALE: {
+    ADMIN: `${BASE_URL}/admin/flashsales`,
+  },
+  COUPON: {
+    INDEX: `${BASE_URL}/coupon`,
+  },
+  AUDIT_LOG: {
+    INDEX: `${BASE_URL}/audit-logs`,
   },
 };
