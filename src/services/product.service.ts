@@ -3,6 +3,17 @@ import { ApiResponse } from '@/types/api-response';
 import { TBodyCreateProduct } from '@/types/product';
 import axiosInstance from '@/utils/axios';
 import axios from 'axios';
+import { z } from 'zod';
+
+export const getPublicProductSlugId = async (id: number) => {
+  const productId = z.number().int().positive().parse(id);
+  const res = await axios.get(
+    `${API_ENDPOINT.MANAGE_PRODUCT.PRODUCT.PUBLIC}/${productId}`,
+  );
+  return z
+    .object({ data: z.object({ slugId: z.string().min(1) }) })
+    .parse(res.data).data.slugId;
+};
 
 // enpoint public
 export const getAllProductsPublic = async (

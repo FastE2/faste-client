@@ -1,6 +1,11 @@
 export const BASE_URL = `${process.env.NEXT_PUBLIC_API_URL}`;
 
 export const API_ENDPOINT = {
+  AI: {
+    MONITOR: `${BASE_URL}/ai/monitor`,
+    CHAT: `${BASE_URL}/ai/chat`,
+    CONVERSATIONS: `${BASE_URL}/ai/conversations`,
+  },
   AUTH: {
     INDEX: `${BASE_URL}/auth`,
     REFRESH_TOKEN: `${BASE_URL}/auth/refresh-token`,

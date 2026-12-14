@@ -207,6 +207,7 @@ export const ADMIN_MENU_ITEMS: IMenuItem[] = [
     title: 'Hệ thống',
     icon: 'uil:setting',
     items: [
+      { title: 'Monitor AI', url: ROUTE_CONFIG.ADMIN.AI_MONITOR },
       { title: 'Cấu hình chung', url: ROUTE_CONFIG.ADMIN.SETTINGS.GENERAL },
       { title: 'Phân quyền (Roles)', url: ROUTE_CONFIG.ADMIN.SETTINGS.ROLES },
       {

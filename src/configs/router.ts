@@ -89,6 +89,7 @@ export const ROUTE_CONFIG = {
 
   // Admin dashboard
   ADMIN: {
+    AI_MONITOR: '/admin/ai/monitor',
     DASHBOARD: '/admin/dashboard',
     MEDIA: '/admin/media',
 

@@ -14,7 +14,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Icon } from '@iconify/react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks';
-import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
+// import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 
 // Định nghĩa schema validation với yup
 const schema = yup
@@ -40,19 +40,22 @@ export function LoginForm({
   const {
     control,
     handleSubmit,
-    formState: { errors },
-  } = useForm({// Kết nối yup validation với react-hook-form
-    resolver: yupResolver(schema), 
+    formState: { errors, isSubmitting },
+  } = useForm({
+    // Kết nối yup validation với react-hook-form
+    resolver: yupResolver(schema),
+    defaultValues: { email: '', password: '' },
   });
   const [showPassword, setShowPassword] = React.useState(false);
-  const { executeRecaptcha } = useGoogleReCaptcha();
+  // reCAPTCHA temporarily disabled; restore before enabling CAPTCHA verification on the backend.
+  // const { executeRecaptcha } = useGoogleReCaptcha();
 
   const onSubmit = async (data: { email: string; password: string }) => {
-    if (!executeRecaptcha) return;
-    const captchaToken = await executeRecaptcha('login');
-
-    if (!Object.keys(errors).length) {
-      login({...data, captchaToken});
+    // const captchaToken = await executeRecaptcha!('login');
+    try {
+      await login(data);
+    } catch {
+      // useAuth displays the API error notification.
     }
   };
 
@@ -141,7 +144,17 @@ export function LoginForm({
               </div>
 
               {/* Submit Button */}
-              <Button type="submit" className="w-full">
+              {errors.root?.message && (
+                <p role="alert" className="text-destructive text-sm">
+                  {errors.root.message}
+                </p>
+              )}
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting}
+              >
                 {t('auth.login.loginButton')}
               </Button>
 
@@ -196,6 +209,7 @@ export function LoginForm({
               width={500}
               height={500}
               src="/images/login.webp"
+              priority
               alt="Login"
               className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
             />
