@@ -50,10 +50,40 @@ function NavMenuGroup({
     }
   }, [isParentActive]);
 
+  if (!item.items || item.items.length === 0) {
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          asChild
+          tooltip={item.title}
+          className={
+            isParentActive
+              ? 'text-blue-500 bg-blue-50 hover:text-blue-500 hover:bg-blue-50 font-medium'
+              : ''
+          }
+        >
+          <Link href={item.url || '#'}>
+            {item.icon && (
+              <Icon
+                icon={item.icon}
+                width="18"
+                height="18"
+                className="shrink-0"
+              />
+            )}
+            <span className="truncate group-data-[collapsible=icon]:hidden">
+              {item.title}
+            </span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  }
+
   return (
     <Collapsible
       asChild
-      open={isOpen}
+      open={!collapsed && isOpen}
       onOpenChange={setIsOpen}
       className="group/collapsible"
     >
@@ -67,43 +97,43 @@ function NavMenuGroup({
                 : ''
             }`}
           >
-            <Link
-              href={item.url || '#'}
-              className="flex items-center gap-2 text-sm"
-            >
-              {item.icon && <Icon icon={item.icon} width="18" height="18" />}
-              <span className={`${collapsed && 'hidden'}`}>{item.title}</span>
-            </Link>
-            {item.items && (
-              <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+            {item.icon && (
+              <Icon
+                icon={item.icon}
+                width="18"
+                height="18"
+                className="shrink-0"
+              />
             )}
+            <span className="truncate group-data-[collapsible=icon]:hidden">
+              {item.title}
+            </span>
+            <ChevronRight className="ml-auto shrink-0 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden" />
           </SidebarMenuButton>
         </CollapsibleTrigger>
-        {item.items && (
-          <CollapsibleContent>
-            <SidebarMenuSub>
-              {item.items?.map((subItem) => {
-                const isActive = isUrlActive(pathname, subItem.url);
-                return (
-                  <SidebarMenuSubItem key={subItem.title}>
-                    <SidebarMenuSubButton
-                      asChild
-                      className={`${
-                        isActive
-                          ? 'text-blue-500 bg-blue-100 hover:text-blue-500 hover:bg-blue-100 font-medium'
-                          : ''
-                      }`}
-                    >
-                      <Link href={subItem.url!}>
-                        <span>{subItem.title}</span>
-                      </Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                );
-              })}
-            </SidebarMenuSub>
-          </CollapsibleContent>
-        )}
+        <CollapsibleContent className="group-data-[collapsible=icon]:hidden">
+          <SidebarMenuSub>
+            {item.items.map((subItem) => {
+              const isActive = isUrlActive(pathname, subItem.url);
+              return (
+                <SidebarMenuSubItem key={subItem.title}>
+                  <SidebarMenuSubButton
+                    asChild
+                    className={`${
+                      isActive
+                        ? 'text-blue-500 bg-blue-100 hover:text-blue-500 hover:bg-blue-100 font-medium'
+                        : ''
+                    }`}
+                  >
+                    <Link href={subItem.url!}>
+                      <span className="truncate">{subItem.title}</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              );
+            })}
+          </SidebarMenuSub>
+        </CollapsibleContent>
       </SidebarMenuItem>
     </Collapsible>
   );

@@ -108,6 +108,7 @@ export const API_ENDPOINT = {
   },
   FLASH_SALE: {
     ADMIN: `${BASE_URL}/admin/flashsales`,
+    SELLER: `${BASE_URL}/seller/flashsales`,
   },
   COUPON: {
     INDEX: `${BASE_URL}/coupon`,

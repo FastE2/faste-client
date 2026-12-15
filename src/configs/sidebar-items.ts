@@ -108,6 +108,46 @@ export const SELLER_MENU_ITEMS: IMenuItem[] = [
     icon: 'lets-icons:order',
     items: [
       { title: 'sellerMenu.orders.all', url: ROUTE_CONFIG.SELLER.ORDER.LIST },
+      {
+        title: 'sellerMenu.orders.reviews',
+        url: ROUTE_CONFIG.SELLER.ORDER.REVIEW,
+      },
+      {
+        title: 'sellerMenu.orders.returns',
+        url: ROUTE_CONFIG.SELLER.ORDER.RETURN,
+      },
+    ],
+  },
+  {
+    title: 'sellerMenu.marketing.title',
+    icon: 'solar:sale-outline',
+    items: [
+      {
+        title: 'sellerMenu.marketing.flashSale',
+        url: ROUTE_CONFIG.SELLER.FLASH_SALE.SHOP,
+      },
+      {
+        title: 'sellerMenu.marketing.vouchers',
+        url: ROUTE_CONFIG.SELLER.VOUCHER.LIST,
+      },
+      {
+        title: 'sellerMenu.marketing.campaigns',
+        url: ROUTE_CONFIG.SELLER.MARKETING.CAMPAIGN,
+      },
+      {
+        title: 'sellerMenu.marketing.ads',
+        url: ROUTE_CONFIG.SELLER.MARKETING.ADS,
+      },
+    ],
+  },
+  {
+    title: 'sellerMenu.finance.title',
+    icon: 'mdi:finance',
+    items: [
+      {
+        title: 'sellerMenu.finance.revenue',
+        url: ROUTE_CONFIG.SELLER.WALLET.REVENUE,
+      },
     ],
   },
   {
@@ -119,6 +159,20 @@ export const SELLER_MENU_ITEMS: IMenuItem[] = [
         url: ROUTE_CONFIG.SELLER.STORE.DESIGN,
       },
       { title: 'sellerMenu.store.info', url: ROUTE_CONFIG.SELLER.STORE.INFO },
+    ],
+  },
+  {
+    title: 'sellerMenu.serviceCenter.title',
+    icon: 'mdi:headset',
+    items: [
+      {
+        title: 'sellerMenu.serviceCenter.chat',
+        url: ROUTE_CONFIG.SELLER.CHAT,
+      },
+      {
+        title: 'sellerMenu.serviceCenter.complaints',
+        url: ROUTE_CONFIG.SELLER.SERVICE_CENTER.COMPLAINTS,
+      },
     ],
   },
 ];

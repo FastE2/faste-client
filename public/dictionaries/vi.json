@@ -46,12 +46,30 @@
     },
     "orders": {
       "title": "Đơn hàng",
-      "all": "Tất cả đơn hàng"
+      "all": "Tất cả đơn hàng",
+      "reviews": "Đánh giá của Shop",
+      "returns": "Trả hàng / Hoàn tiền"
+    },
+    "marketing": {
+      "title": "Marketing & Khuyến mãi",
+      "flashSale": "Flash Sale của Shop",
+      "vouchers": "Mã giảm giá (Voucher)",
+      "campaigns": "Chiến dịch",
+      "ads": "Quảng cáo"
+    },
+    "finance": {
+      "title": "Tài chính",
+      "revenue": "Doanh thu & Ví"
     },
     "store": {
       "title": "Gian hàng",
       "design": "Thiết kế gian hàng",
       "info": "Thông tin shop"
+    },
+    "serviceCenter": {
+      "title": "Chăm sóc khách hàng",
+      "chat": "Chat khách hàng",
+      "complaints": "Khiếu nại"
     }
   },
   "sellercenter": {

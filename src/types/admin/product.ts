@@ -2,26 +2,37 @@ export type TAdminProduct = {
   id: number;
   name: string;
   slugId: string;
+  description?: string;
   basePrice: number;
+  virtualPrice?: number;
   status: 'PUBLISHED' | 'DRAFT' | 'BANNED' | 'PENDING';
   images: string[];
   createdAt: string;
   updatedAt: string;
-  shop: {
+  shop?: {
     id: number;
     name: string;
-    slug: string;
-  };
-  brand: {
+    slug?: string;
+  } | null;
+  brand?: {
     id: number;
     name: string;
-  };
-  categories: {
+  } | null;
+  categories?: {
     id: number;
     name: string;
   }[];
-  totalSales: number;
-  stock: number;
+  skus?: {
+    id?: number;
+    skuCode?: string;
+    value?: string;
+    price: number;
+    stock?: number;
+    quantity?: number;
+    image?: string;
+  }[];
+  totalSales?: number;
+  stock?: number;
 };
 
 export type TAdminProductListParams = {

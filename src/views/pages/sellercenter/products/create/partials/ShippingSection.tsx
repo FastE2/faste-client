@@ -39,11 +39,16 @@ interface ShippingSectionProps {
     status: NonNullable<'PUBLISHED' | 'DRAFT' | undefined>;
     slugId: string | undefined;
   }>;
+  onShippingChange?: (
+    field: 'weight' | 'width' | 'length' | 'height' | 'shippingUnit',
+    value: string,
+  ) => void;
 }
 
 const ShippingSection: React.FC<ShippingSectionProps> = React.memo(({
   blockRefShipping,
   errors,
+  onShippingChange,
 }) => {
   const { t } = useTranslation();
 
@@ -61,6 +66,7 @@ const ShippingSection: React.FC<ShippingSectionProps> = React.memo(({
           <InputGroupInput
             placeholder={t('sellercenter.products.create.enterValue')}
             type="number"
+            onChange={(e) => onShippingChange?.('weight', e.target.value)}
             className="appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-outer-spin-button]:m-0"
           />
           <InputGroupAddon align={'inline-end'} className="border-l px-2">
@@ -75,11 +81,12 @@ const ShippingSection: React.FC<ShippingSectionProps> = React.memo(({
           {t('sellercenter.products.create.packageSize')} {t('sellercenter.products.create.packageSizeHint')}
         </label>
         <div className="flex gap-x-6">
-          {['width', 'length', 'height'].map((dimension) => (
+          {(['width', 'length', 'height'] as const).map((dimension) => (
             <InputGroup className="max-w-40" key={dimension}>
               <InputGroupInput
                 placeholder={t(`sellercenter.products.create.${dimension}`)}
                 type="number"
+                onChange={(e) => onShippingChange?.(dimension, e.target.value)}
                 className="appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-outer-spin-button]:m-0"
               />
               <InputGroupAddon align={'inline-end'} className="border-l px-2">
@@ -93,7 +100,7 @@ const ShippingSection: React.FC<ShippingSectionProps> = React.memo(({
       {/* Chọn đơn vị vận chuyển */}
       <div className="grid gap-3">
         <label className="text-sm font-medium">{t('sellercenter.products.create.shippingUnit')}</label>
-        <Select>
+        <Select onValueChange={(val) => onShippingChange?.('shippingUnit', val)}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder={t('sellercenter.products.create.shippingUnitPlaceholder')} />
           </SelectTrigger>

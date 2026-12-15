@@ -1,24 +1,19 @@
 'use client';
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@iconify/react';
-import { getStoreSearchHistory, setStoreSearchHistory, clearStoreSearchHistory } from '@/helpers/storage';
+import {
+  getStoreSearchHistory,
+  setStoreSearchHistory,
+  clearStoreSearchHistory,
+} from '@/helpers/storage';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSearchStore } from '@/stores/useSearchStore';
 import useDebounce from '@/hooks/use-debounce';
 import { getSearchSuggest } from '@/services/search.service';
 import { hasVietnameseAccent } from '@/helpers/hasVietnameseAccent';
 import { useTranslation } from 'react-i18next';
-
-const POPULAR_KEYWORDS = [
-  'Máy Tính',
-  'Ram Laptop',
-  'Quần áo',
-  'Laptop Dell',
-  'Mỹ phẩm',
-];
+import { Clock, Search, TrendingUp, X } from 'lucide-react';
 
 interface suggestKeywordType {
   keyword: string;
@@ -27,26 +22,27 @@ interface suggestKeywordType {
 const SearchHeaderContent = () => {
   const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
-  // const [searchText, setSearchText] = useState('');
   const { searchText, setSearchText } = useSearchStore();
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
   const [suggestKeyword, setSuggestKeyword] = useState<suggestKeywordType[]>(
     [],
   );
-  const searchRef = useRef(null);
+  const searchRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const debounce = useDebounce(searchText, 400);
 
-  const POPULAR_KEYWORDS_INTERNAL = React.useMemo(() => [
-    t('header.keywords.computer'),
-    t('header.keywords.ram'),
-    t('header.keywords.clothing'),
-    t('header.keywords.laptop'),
-    t('header.keywords.cosmetics'),
-  ], [t]);
+  const POPULAR_KEYWORDS_INTERNAL = React.useMemo(
+    () => [
+      t('header.keywords.computer'),
+      t('header.keywords.ram'),
+      t('header.keywords.clothing'),
+      t('header.keywords.laptop'),
+      t('header.keywords.cosmetics'),
+    ],
+    [t],
+  );
 
-  // Lấy lịch sử tìm kiếm từ localStorage
   useEffect(() => {
     const storedHistory = getStoreSearchHistory();
     if (storedHistory) {
@@ -54,63 +50,64 @@ const SearchHeaderContent = () => {
     }
   }, []);
 
-  const fetchGetSearchSuggest = async (keyword: string) => {
-    const res = await getSearchSuggest(keyword);
-    const isAccent = keyword
-      .trim()
-      .split(/\s+/)
-      .every((item) => hasVietnameseAccent(item));
-    const field = isAccent ? 'keyword_raw' : 'keyword';
-
-    const suggestList = res.data.map((item: any) => ({
-      ...item,
-      keyword: item[field].toLowerCase(),
-    }));
-
-    setSuggestKeyword(suggestList);
-  };
   useEffect(() => {
-    if (!!debounce) {
-      fetchGetSearchSuggest(debounce);
-    }
+    if (!debounce) return;
+    const fetchGetSearchSuggest = async (keyword: string) => {
+      try {
+        const res = await getSearchSuggest(keyword);
+        const isAccent = keyword
+          .trim()
+          .split(/\s+/)
+          .every((item) => hasVietnameseAccent(item));
+        const field = isAccent ? 'keyword_raw' : 'keyword';
+
+        const suggestList = (res.data || []).map((item: any) => ({
+          ...item,
+          keyword: String(item[field] || '').toLowerCase(),
+        }));
+
+        setSuggestKeyword(suggestList);
+      } catch {
+        setSuggestKeyword([]);
+      }
+    };
+    fetchGetSearchSuggest(debounce);
   }, [debounce]);
 
-  // Sự kiện click ngoài input để ẩn suggestions
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (
         searchRef.current &&
-        !(searchRef.current as any).contains(event.target as Node)
+        !searchRef.current.contains(event.target as Node)
       ) {
         setIsVisible(false);
       }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
 
-  // Lưu lịch sử tìm kiếm vào localStorage
   const saveSearchHistory = (query: string) => {
     const updatedHistory = [
       query,
       ...searchHistory.filter((item) => item !== query),
-    ].slice(0, 5); // Giới hạn 5 mục
+    ].slice(0, 5);
     setSearchHistory(updatedHistory);
     setStoreSearchHistory(updatedHistory);
   };
 
-  // Xử lý khi người dùng thực hiện tìm kiếm
   const handleSearch = (keyword: string) => {
-    if (keyword && !searchHistory.includes(keyword)) {
-      saveSearchHistory(keyword);
+    const trimmed = keyword.trim();
+    if (trimmed && !searchHistory.includes(trimmed)) {
+      saveSearchHistory(trimmed);
     }
     setIsVisible(false);
     const params = new URLSearchParams(searchParams.toString());
-    params.set('keyword', keyword);
+    if (trimmed) params.set('keyword', trimmed);
+    else params.delete('keyword');
     router.replace(`/product?${params.toString()}`);
   };
 
@@ -126,124 +123,152 @@ const SearchHeaderContent = () => {
   };
 
   return (
-    <div
-      className="relative not-first:not-last:flex-1 max-w-2xl hidden md:flex items-center gap-2"
-      ref={searchRef}
-    >
-      <div className="w-full rounded-2xl border border-gray-200">
-        <Input
+    <div className="relative hidden md:block w-full" ref={searchRef}>
+      {/* Unified Pill Search Bar */}
+      <div className="flex h-10 w-full items-center rounded-full border border-border/80 bg-muted/40 pl-3.5 pr-1 transition-all focus-within:border-rose-500/70 focus-within:bg-background focus-within:ring-2 focus-within:ring-rose-500/15">
+        <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+        <input
           type="text"
           placeholder={t('header.searchPlaceholder')}
-          className="pr-10 bg-muted/50 border-0 rounded-2xl"
+          className="h-full w-full bg-transparent px-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           onFocus={() => setIsVisible(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              handleSearch(searchText);
+            }
+          }}
         />
+        {searchText && (
+          <button
+            type="button"
+            onClick={() => setSearchText('')}
+            aria-label="Xóa từ khóa"
+            className="mr-1 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
         <Button
+          type="button"
           size="sm"
-          className="absolute right-1 top-1/2 -translate-y-1/2 rounded-xl cursor-pointer"
+          className="h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white px-4 text-xs font-medium cursor-pointer shrink-0"
           onClick={() => handleSearch(searchText)}
         >
-          <Icon icon="material-symbols-light:search" className="w-4 h-4" />
+          Tìm kiếm
         </Button>
-        {isVisible && (
-          <>
-            {searchText ? (
-              <div className="absolute left-0 top-11 bg-card w-full z-50 rounded-xs shadow-lg outline outline-gray-200 py-2 px-4">
-                <div className="text-gray-400 font-bold text-xs">{t('header.searchSuggestions')}</div>
-                <div>
-                  <div>
-                    {suggestKeyword.slice(0, 8).map((item, index) => (
-                      <div
-                        key={index}
-                        className="text-gray-500 cursor-pointer py-1 flex items-center justify-between hover:bg-gray-50"
-                        onClick={() => {
-                          setSearchText(item.keyword);
-                          handleSearch(item.keyword);
-                        }}
-                      >
-                        <span>{String(item.keyword)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="absolute left-0 top-11 bg-card w-full z-50 rounded-xs shadow-lg outline outline-gray-200 py-2 px-4">
-                <div className="flex justify-between items-center py-1">
-                  <div className="text-gray-400 font-bold text-xs">{t('header.searchHistory')}</div>
-                  <div
-                    className="text-blue-400 cursor-pointer text-sm"
-                    onClick={handleClearHistory}
+      </div>
+
+      {/* Dropdown Suggestions */}
+      {isVisible && (
+        <div className="absolute left-0 top-12 z-50 w-full rounded-2xl border border-border bg-popover p-3 shadow-xl text-popover-foreground">
+          {searchText ? (
+            <div className="space-y-1">
+              <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {t('header.searchSuggestions')}
+              </p>
+              {suggestKeyword.length > 0 ? (
+                suggestKeyword.slice(0, 8).map((item, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted transition-colors cursor-pointer"
+                    onClick={() => {
+                      setSearchText(item.keyword);
+                      handleSearch(item.keyword);
+                    }}
                   >
-                    {t('header.clearAll')}
-                  </div>
-                </div>
-                <div className="pb-2">
-                  {searchHistory.length > 0 ? (
-                    <div>
-                      {searchHistory.slice(0, 5).map((keyword, index) => (
-                        <div
-                          key={index}
-                          className="text-gray-500 cursor-pointer py-1 flex items-center justify-between hover:bg-gray-50 relative"
-                          onClick={() => {
-                            setSearchText(keyword);
-                            handleSearch(keyword);
-                          }}
-                        >
-                          <div className="flex items-center gap-x-2">
-                            <Icon
-                              icon="mingcute:time-line"
-                              width="18"
-                              height="18"
-                            />
-                            <span>{keyword}</span>
-                          </div>
-                          <button
-                            className="hover:bg-gray-300 rounded-sm p-0.5 cursor-pointer absolute right-0"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteSearchHistory(index);
-                            }}
-                          >
-                            <Icon icon={'material-symbols:close'} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-gray-400 text-sm">
-                      {t('header.noSearchHistory')}
-                    </div>
+                    <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    <span className="truncate">{String(item.keyword)}</span>
+                  </button>
+                ))
+              ) : (
+                <p className="px-2.5 py-2 text-xs text-muted-foreground">
+                  Nhấn Enter để tìm &ldquo;{searchText}&rdquo;
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {/* History */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between px-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {t('header.searchHistory')}
+                  </span>
+                  {searchHistory.length > 0 && (
+                    <button
+                      type="button"
+                      className="text-xs text-rose-600 hover:underline cursor-pointer"
+                      onClick={handleClearHistory}
+                    >
+                      {t('header.clearAll')}
+                    </button>
                   )}
                 </div>
-                <div className="w-full h-[1px] bg-gray-300" />
-                <div className="pt-2">
-                  <div className="text-gray-400 font-bold text-xs">{t('header.popularKeywords')}</div>
-                  <div>
-                    {POPULAR_KEYWORDS_INTERNAL.map((keyword, index) => (
-                      <div
-                        key={index}
-                        className="text-gray-500 cursor-pointer py-1 flex items-center gap-x-2 hover:bg-gray-50"
-                        onClick={() => {
-                          setSearchText(keyword);
-                          handleSearch(keyword);
+                {searchHistory.length > 0 ? (
+                  searchHistory.slice(0, 5).map((keyword, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm hover:bg-muted transition-colors cursor-pointer"
+                      onClick={() => {
+                        setSearchText(keyword);
+                        handleSearch(keyword);
+                      }}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        <span className="truncate">{keyword}</span>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Xóa lịch sử"
+                        className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteSearchHistory(index);
                         }}
                       >
-                        <Icon
-                          icon={'mdi:chart-line'}
-                          className="text-yellow-500"
-                        />
-                        <span>{keyword}</span>
-                      </div>
-                    ))}
-                  </div>
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="px-2.5 py-1 text-xs text-muted-foreground">
+                    {t('header.noSearchHistory')}
+                  </p>
+                )}
+              </div>
+
+              <div className="h-px bg-border/60" />
+
+              {/* Popular Keywords */}
+              <div className="space-y-2 px-1">
+                <span className="inline-flex items-center gap-1 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <TrendingUp className="h-3.5 w-3.5 text-amber-500" />
+                  {t('header.popularKeywords')}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {POPULAR_KEYWORDS_INTERNAL.map((keyword, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className="rounded-full border border-border/70 bg-muted/40 px-3 py-1 text-xs font-medium text-foreground hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                      onClick={() => {
+                        setSearchText(keyword);
+                        handleSearch(keyword);
+                      }}
+                    >
+                      {keyword}
+                    </button>
+                  ))}
                 </div>
               </div>
-            )}
-          </>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -251,13 +276,15 @@ const SearchHeaderContent = () => {
 const SearchHeader = () => {
   const { t } = useTranslation();
   return (
-    <Suspense fallback={
-      <div className="relative not-first:not-last:flex-1 max-w-2xl hidden md:flex items-center gap-2">
-        <div className="w-full rounded-2xl border border-gray-200">
-          <Input type="text" placeholder={t('header.searchPlaceholder')} className="pr-10 bg-muted/50 border-0 rounded-2xl" disabled />
+    <Suspense
+      fallback={
+        <div className="hidden md:flex h-10 w-full items-center rounded-full border border-border/80 bg-muted/40 px-4">
+          <span className="text-sm text-muted-foreground">
+            {t('header.searchPlaceholder')}
+          </span>
         </div>
-      </div>
-    }>
+      }
+    >
       <SearchHeaderContent />
     </Suspense>
   );

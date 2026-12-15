@@ -46,12 +46,30 @@
     },
     "orders": {
       "title": "주문 관리",
-      "all": "모든 주문"
+      "all": "모든 주문",
+      "reviews": "상점 리뷰",
+      "returns": "반품/환불"
+    },
+    "marketing": {
+      "title": "마케팅 및 프로모션",
+      "flashSale": "상점 플래시 세일",
+      "vouchers": "바우처",
+      "campaigns": "캠페인",
+      "ads": "광고"
+    },
+    "finance": {
+      "title": "재무",
+      "revenue": "매출 및 지갑"
     },
     "store": {
       "title": "상점 관리",
       "design": "상점 디자인",
       "info": "상점 정보"
+    },
+    "serviceCenter": {
+      "title": "고객 서비스",
+      "chat": "고객 채팅",
+      "complaints": "민원 관리"
     }
   },
   "sellercenter": {

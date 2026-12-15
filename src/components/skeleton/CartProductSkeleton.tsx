@@ -6,28 +6,23 @@ import { Card, CardContent } from '../ui/card';
 export default function CartProductSkeleton({ className = '' }) {
   return (
     <Card
-      className={`rounded-none bg-white dark:bg-black max-w-80 h-72 p-0 border-none overflow-hidden ${className}`}
+      className={`flex h-full flex-col rounded-xl border border-border/70 bg-card p-0 gap-0 overflow-hidden shadow-none ${className}`}
     >
-      <CardContent className="p-0 h-full space-y-2 bg-white">
-        {/* Image skeleton */}
-        <Skeleton className="w-full h-[190px] rounded-none" />
+      <CardContent className="p-0 flex flex-1 flex-col">
+        <Skeleton className="aspect-square w-full rounded-none" />
 
-        <div className="px-1 space-y-2">
-          {/* Title skeleton */}
-          <Skeleton className="h-4 w-11/12" />
-          <Skeleton className="h-4 w-8/12" />
-
-          {/* Price + Discount */}
-          <div className="flex items-center gap-x-2">
-            <Skeleton className="h-5 w-16" />
-            <Skeleton className="h-4 w-10" />
+        <div className="flex flex-1 flex-col justify-between gap-2.5 p-2.5 sm:p-3">
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-11/12" />
+            <Skeleton className="h-3.5 w-7/12" />
           </div>
 
-          {/* Rating skeleton */}
-          <div className="flex items-center gap-x-1">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="w-3 h-3 rounded-full" />
-            ))}
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-20" />
+            <div className="flex items-center justify-between pt-1 border-t border-border/50">
+              <Skeleton className="h-3 w-10" />
+              <Skeleton className="h-3 w-14" />
+            </div>
           </div>
         </div>
       </CardContent>

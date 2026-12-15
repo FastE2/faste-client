@@ -3,7 +3,28 @@
 import React, { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import Image from 'next/image';
-import { getDetailShopMe } from '@/services/shop.service';
+import { getDetailShopMe, updateShop } from '@/services/shop.service';
+import { toastify } from '@/components/ToastNotification';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 // --- TYPE DEFINITIONS ---
 interface ShopData {
@@ -118,6 +139,80 @@ const Skeleton = ({ className = '' }: { className?: string }) => (
 export default function StoreInfoPage() {
   const [shop, setShop] = useState<ShopData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    description: '',
+    logo: '',
+    banner: '',
+    cover: '',
+    taxCode: '',
+    businessType: 'INDIVIDUAL' as 'COMPANY' | 'INDIVIDUAL' | 'BUSINESS_HOUSEHOLD',
+    addressShipId: 1,
+    paymentMethods: [] as string[],
+    deliveryTypeIds: [1] as number[],
+  });
+
+  const openEditDialog = () => {
+    if (!shop) return;
+    setEditForm({
+      name: shop.name || '',
+      description: shop.description || '',
+      logo: shop.logo || '',
+      banner: shop.banner || '',
+      cover: shop.cover || '',
+      taxCode: shop.taxCode || '',
+      businessType: shop.businessType || 'INDIVIDUAL',
+      addressShipId: shop.addressShipId || 1,
+      paymentMethods: shop.paymentMethods?.length ? shop.paymentMethods : ['COD'],
+      deliveryTypeIds: [1],
+    });
+    setEditOpen(true);
+  };
+
+  const handleSaveShop = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shop) return;
+    if (editForm.taxCode.trim().length !== 14) {
+      toastify.error('Lỗi', 'Mã số thuế cần đúng 14 ký tự theo quy định hệ thống');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await updateShop(shop.shopid, {
+        name: editForm.name.trim(),
+        description: editForm.description.trim(),
+        logo: editForm.logo.trim(),
+        banner: editForm.banner.trim() || null,
+        cover: editForm.cover.trim() || null,
+        taxCode: editForm.taxCode.trim(),
+        businessType: editForm.businessType,
+        addressShipId: Number(editForm.addressShipId) || 1,
+        paymentMethods: editForm.paymentMethods.length
+          ? editForm.paymentMethods
+          : ['COD'],
+        deliveryTypeIds: editForm.deliveryTypeIds.length
+          ? editForm.deliveryTypeIds
+          : [1],
+      });
+      if (res.status === 'success') {
+        toastify.success('Thành công', 'Đã cập nhật thông tin gian hàng');
+        setEditOpen(false);
+        fetchDetailShopMe();
+      } else {
+        toastify.error('Lỗi', res.message || 'Cập nhật thất bại');
+      }
+    } catch (error: any) {
+      console.error(error);
+      toastify.error(
+        'Lỗi',
+        error?.response?.data?.message || 'Không thể cập nhật thông tin gian hàng',
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const fetchDetailShopMe = async () => {
     setLoading(true);
@@ -274,9 +369,12 @@ export default function StoreInfoPage() {
               <p className="text-slate-500 text-sm font-medium">@{shop.slug}</p>
             </div>
 
-            {/* Meta Actions (Optional placeholder) */}
+            {/* Meta Actions */}
             <div className="flex gap-2 md:mb-3 mt-2 md:mt-0">
-              {/* Could add Follow button here */}
+              <Button size="sm" onClick={openEditDialog}>
+                <Icon icon="lucide:pencil" className="w-4 h-4 mr-1.5" />
+                Chỉnh sửa thông tin
+              </Button>
             </div>
           </div>
         </div>
@@ -459,6 +557,165 @@ export default function StoreInfoPage() {
           </div>
         </div>
       </div>
+
+      {/* Edit Shop Dialog (PATCH /shop/:id) */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Chỉnh sửa thông tin gian hàng</DialogTitle>
+            <DialogDescription>
+              Cập nhật hồ sơ cửa hàng của bạn.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveShop} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="shop-name">Tên gian hàng</Label>
+              <Input
+                id="shop-name"
+                required
+                value={editForm.name}
+                onChange={(e) =>
+                  setEditForm((prev) => ({ ...prev, name: e.target.value }))
+                }
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="shop-desc">Mô tả</Label>
+              <Textarea
+                id="shop-desc"
+                rows={3}
+                value={editForm.description}
+                onChange={(e) =>
+                  setEditForm((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="shop-biz">Loại hình kinh doanh</Label>
+                <Select
+                  value={editForm.businessType}
+                  onValueChange={(v) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      businessType: v as ShopData['businessType'],
+                    }))
+                  }
+                >
+                  <SelectTrigger id="shop-biz">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="INDIVIDUAL">Cá nhân</SelectItem>
+                    <SelectItem value="BUSINESS_HOUSEHOLD">
+                      Hộ kinh doanh
+                    </SelectItem>
+                    <SelectItem value="COMPANY">Doanh nghiệp</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="shop-tax">Mã số thuế (14 ký tự)</Label>
+                <Input
+                  id="shop-tax"
+                  maxLength={14}
+                  value={editForm.taxCode}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      taxCode: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="shop-logo">Logo URL</Label>
+              <Input
+                id="shop-logo"
+                value={editForm.logo}
+                onChange={(e) =>
+                  setEditForm((prev) => ({ ...prev, logo: e.target.value }))
+                }
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="shop-banner">Banner URL</Label>
+                <Input
+                  id="shop-banner"
+                  value={editForm.banner}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, banner: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="shop-cover">Cover URL</Label>
+                <Input
+                  id="shop-cover"
+                  value={editForm.cover}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, cover: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Phương thức thanh toán</Label>
+              <div className="flex flex-wrap gap-4">
+                {['COD', 'SEPAY', 'WEB3'].map((method) => {
+                  const checked = editForm.paymentMethods.includes(method);
+                  return (
+                    <label
+                      key={method}
+                      className="flex items-center gap-2 text-sm cursor-pointer"
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={(val) =>
+                          setEditForm((prev) => ({
+                            ...prev,
+                            paymentMethods:
+                              val === true
+                                ? [...prev.paymentMethods, method]
+                                : prev.paymentMethods.filter(
+                                    (m) => m !== method,
+                                  ),
+                          }))
+                        }
+                      />
+                      <span>{method}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditOpen(false)}
+                disabled={saving}
+              >
+                Hủy
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

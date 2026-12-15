@@ -143,3 +143,21 @@ export const updateProductBySeller = async (
     throw error;
   }
 };
+
+export const updateProductStatusBySeller = async (
+  id: number | string,
+  status: 'PUBLISHED' | 'DRAFT' | 'BANNED' | 'PENDING',
+) => {
+  const res = await axiosInstance.patch(
+    `${API_ENDPOINT.MANAGE_PRODUCT.PRODUCT.INDEX}/${id}/status`,
+    { status },
+  );
+  return res.data;
+};
+
+export const deleteProductBySeller = async (id: number | string) => {
+  const res = await axiosInstance.delete(
+    `${API_ENDPOINT.MANAGE_PRODUCT.PRODUCT.INDEX}/${id}`,
+  );
+  return res.data;
+};

@@ -22,6 +22,11 @@ import { useProductListController } from './useProductListController';
 import { useState, Suspense } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@iconify/react';
+import {
+  deleteProductBySeller,
+  updateProductStatusBySeller,
+} from '@/services/product.service';
+import { toastify } from '@/components/ToastNotification';
 
 const tabs = [
   { name: 'Tất cả', value: 'all' },
@@ -35,7 +40,7 @@ const tabs = [
 ];
 
 function ProductListContent() {
-  const { queryParams, updateQueryParams, productsData, isLoading, handleTabChange, handleSearch } = useProductListController();
+  const { queryParams, updateQueryParams, productsData, isLoading, refetch, handleTabChange, handleSearch } = useProductListController();
   
   const [searchType, setSearchType] = useState(
     queryParams.sku ? 'sku' : queryParams.code ? 'code' : 'name'
@@ -197,6 +202,31 @@ function ProductListContent() {
               page={productsData?.page || 1}
               totalItem={productsData?.totalItem || 0}
               totalPage={productsData?.totalPage || 0}
+              onDelete={async (id) => {
+                try {
+                  await deleteProductBySeller(id);
+                  toastify.success('Thành công', 'Đã xóa sản phẩm');
+                  refetch();
+                } catch (error) {
+                  console.error(error);
+                  toastify.error('Lỗi', 'Không thể xóa sản phẩm');
+                }
+              }}
+              onUpdateStatus={async (id, status) => {
+                try {
+                  await updateProductStatusBySeller(id, status);
+                  toastify.success(
+                    'Thành công',
+                    status === 'PUBLISHED'
+                      ? 'Đã xuất bản sản phẩm'
+                      : 'Đã chuyển sản phẩm về nháp',
+                  );
+                  refetch();
+                } catch (error) {
+                  console.error(error);
+                  toastify.error('Lỗi', 'Không thể cập nhật trạng thái sản phẩm');
+                }
+              }}
             />
           )}
         </div>

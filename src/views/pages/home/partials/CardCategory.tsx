@@ -2,24 +2,26 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { PackageOpen } from 'lucide-react';
+import {
+  PackageOpen,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  ArrowRight,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const EmptyCategory = () => {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      <PackageOpen className="w-12 h-12 text-muted-foreground mb-4" />
-
-      <h3 className="text-lg font-semibold mb-2">No categories found</h3>
-
-      <p className="text-sm text-muted-foreground mb-4 max-w-sm">
-        There are currently no product categories available.
+    <div className="flex flex-col items-center justify-center py-12 text-center">
+      <PackageOpen className="w-10 h-10 text-muted-foreground mb-3" />
+      <h3 className="text-base font-semibold mb-1">Chưa có danh mục</h3>
+      <p className="text-xs text-muted-foreground mb-3 max-w-sm">
+        Hiện chưa có danh mục sản phẩm nào khả dụng.
       </p>
-
-      <Link href="/products" className="text-sm text-primary hover:underline">
-        Browse all products
+      <Link href="/product" className="text-xs font-medium text-primary hover:underline">
+        Xem tất cả sản phẩm
       </Link>
     </div>
   );
@@ -71,55 +73,63 @@ const CardCategory = ({
   };
 
   return (
-      <div className="relative mb-5 w-full bg-white dark:bg-black">
-        <p className="text-gray-400 py-2 px-4 uppercase">
-          {t('navigation.categories')}
-        </p>
-        {data.length > 0 ? (
-          <>
+    <section className="relative w-full rounded-2xl border border-border/70 bg-card shadow-xs overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-border/60 px-4 py-3.5 sm:px-5">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <LayoutGrid className="h-4 w-4" />
+          </div>
+          <h2 className="text-sm sm:text-base font-semibold uppercase tracking-wide text-foreground">
+            {t('navigation.categories')}
+          </h2>
+        </div>
+        <Link
+          href="/product"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary transition-colors"
+        >
+          <span>Xem tất cả</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      {data.length > 0 ? (
+        <div className="relative">
           <div
             ref={viewportRef}
             className="hide-scrollbar w-full overflow-x-auto overscroll-x-contain scroll-smooth"
           >
-            <div className="grid h-80 grid-flow-col grid-rows-2 auto-cols-[25%] md:auto-cols-[20%]">
-            {data
-              .map((item: any, index: number) => (
+            <div className="grid h-76 grid-flow-col grid-rows-2 auto-cols-[33.33%] sm:auto-cols-[25%] md:auto-cols-[20%] lg:auto-cols-[14.28%]">
+              {data.map((item: any, index: number) => (
                 <Link
                   href={'/product?categoryIds=' + item.id}
                   key={item.id + index + 'skeleton'}
                   data-category-card="true"
-                  className={`
-                    flex flex-col items-center justify-between p-2 h-40
-                    bg-white dark:bg-black border-gray-200
-                    ${index === data.length - 1 || index === 0 ? 'border' : ' border border-l-0'}
-                    w-full snap-start
-                    hover:shadow-xl
-                    transform transition duration-300 ease-in-out
-                  `}
+                  className="group flex flex-col items-center justify-center gap-2.5 p-3 h-38 bg-card border-r border-b border-border/50 w-full snap-start hover:bg-muted/40 transition-colors"
                 >
-                  <div className="rounded-full bg-[#F5F5F5] w-[83px] h-[83px]">
+                  <div className="relative h-16 w-16 sm:h-[72px] sm:w-[72px] rounded-full bg-muted/60 ring-1 ring-border/60 overflow-hidden group-hover:ring-primary/50 group-hover:scale-105 transition-all">
                     <Image
                       src={item.image ? item.image : '/vercel.svg'}
-                      width={100}
-                      height={100}
-                      sizes="83px"
+                      fill
+                      sizes="72px"
                       alt={item.name}
-                      className="h-[83px] w-[83px] rounded-full object-cover"
+                      className="object-cover"
                     />
                   </div>
-                  <div className="text-wrap max-w-[100px] text-center text-sm">
+                  <div className="max-w-[110px] text-center text-xs sm:text-[13px] font-medium text-foreground/90 group-hover:text-primary line-clamp-2 leading-snug transition-colors">
                     {item.name}
                   </div>
                 </Link>
               ))}
             </div>
           </div>
+
           <button
             type="button"
             aria-label="Previous categories"
             disabled={!canScrollPrevious}
             onClick={() => scroll(-1)}
-            className="absolute left-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-background/95 shadow-md transition-opacity disabled:pointer-events-none disabled:opacity-0"
+            className="absolute left-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/95 shadow-md transition-opacity cursor-pointer disabled:pointer-events-none disabled:opacity-0"
           >
             <ChevronLeft aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -128,15 +138,15 @@ const CardCategory = ({
             aria-label="Next categories"
             disabled={!canScrollNext}
             onClick={() => scroll(1)}
-            className="absolute right-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-background/95 shadow-md transition-opacity disabled:pointer-events-none disabled:opacity-0"
+            className="absolute right-2 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/95 shadow-md transition-opacity cursor-pointer disabled:pointer-events-none disabled:opacity-0"
           >
             <ChevronRight aria-hidden="true" className="h-5 w-5" />
           </button>
-          </>
-        ) : (
-          <EmptyCategory />
-        )}
-      </div>
+        </div>
+      ) : (
+        <EmptyCategory />
+      )}
+    </section>
   );
 };
 

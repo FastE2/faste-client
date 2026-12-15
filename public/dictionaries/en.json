@@ -46,12 +46,30 @@
     },
     "orders": {
       "title": "Orders",
-      "all": "All Orders"
+      "all": "All Orders",
+      "reviews": "Shop Reviews",
+      "returns": "Returns & Refunds"
+    },
+    "marketing": {
+      "title": "Marketing & Promotions",
+      "flashSale": "Shop Flash Sale",
+      "vouchers": "Vouchers",
+      "campaigns": "Campaigns",
+      "ads": "Ads"
+    },
+    "finance": {
+      "title": "Finance",
+      "revenue": "Revenue & Wallet"
     },
     "store": {
       "title": "Store",
       "design": "Store Design",
       "info": "Shop Info"
+    },
+    "serviceCenter": {
+      "title": "Customer Service",
+      "chat": "Customer Chat",
+      "complaints": "Complaints"
     }
   },
   "sellercenter": {
