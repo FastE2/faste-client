@@ -1,11 +1,6 @@
 import { Input } from '@/components/ui/input';
 import { useTranslation } from 'react-i18next';
-import {
-  Control,
-  Controller,
-  FieldErrors,
-  UseFormGetValues,
-} from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import { CategorySelector } from './category-ui';
 import { Label } from '@/components/ui/label';
 import {
@@ -19,7 +14,7 @@ import {
 import Image from 'next/image';
 import { Icon } from '@iconify/react';
 import { ImagePlus } from 'lucide-react';
-import { ChangeEvent, memo, RefObject } from 'react';
+import { ChangeEvent, memo, RefObject, useMemo } from 'react';
 
 interface ICategory {
   id: string;
@@ -36,7 +31,7 @@ interface InfoBasicProps {
   handleDeleteImage: (index: number) => void;
   handleImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
   isUploading?: boolean;
-  images: any[];
+  images?: any[];
 }
 
 const InfoBasic = memo(function InfoBasic({
@@ -48,45 +43,44 @@ const InfoBasic = memo(function InfoBasic({
   handleDeleteImage,
   handleImageChange,
   isUploading,
-  images,
+  images: imagesProp,
 }: InfoBasicProps) {
   const { t } = useTranslation();
+  // Isolated subscription for images so parent CreateProductPage doesn't re-render on image changes
+  const watchedImages = useWatch({ control, name: 'images' }) as
+    | any[]
+    | undefined;
+  const images = imagesProp ?? watchedImages ?? [];
 
-  const filterCategories = (
-    categories: {
-      id: string;
-      name: string;
-      parentCategoryId: string | null;
-      children: any;
-    }[],
-  ): ICategory[] => {
-    if (!categories) {
+  const categoryTree = useMemo<ICategory[]>(() => {
+    if (!categorys || !Array.isArray(categorys)) {
       return [];
     }
-    const parentCategories = categories.filter(
-      (category) => category.parentCategoryId === null,
+    const parentCategories = categorys.filter(
+      (category: any) => category.parentCategoryId === null,
     );
 
-    parentCategories.forEach((parentCategory) => {
-      parentCategory.children = categories
-        .filter((category) => category.parentCategoryId === parentCategory.id)
-        .map((category) => {
-          const children = categories.filter(
-            (subCategory) => subCategory.parentCategoryId === category.id,
+    return parentCategories.map((parentCategory: any) => {
+      const level2 = categorys
+        .filter((category: any) => category.parentCategoryId === parentCategory.id)
+        .map((category: any) => {
+          const level3 = categorys.filter(
+            (subCategory: any) => subCategory.parentCategoryId === category.id,
           );
           return {
-            ...category,
-            children: children.length > 0 ? children : undefined,
+            id: category.id,
+            name: category.name,
+            children: level3.length > 0 ? level3 : undefined,
           };
         });
-    });
 
-    return parentCategories.map((parentCategory) => ({
-      id: parentCategory.id,
-      name: parentCategory.name,
-      children: parentCategory.children,
-    }));
-  };
+      return {
+        id: parentCategory.id,
+        name: parentCategory.name,
+        children: level2,
+      };
+    });
+  }, [categorys]);
 
   return (
     <div
@@ -126,7 +120,7 @@ const InfoBasic = memo(function InfoBasic({
             render={({ field }) => (
               <CategorySelector
                 {...field}
-                categories={filterCategories(categorys)}
+                categories={categoryTree}
                 control={control}
                 errors={errors}
                 onChange={(selectedCategories: string[]) =>

@@ -15,9 +15,14 @@ import {
 import { toastify } from '@/components/ToastNotification';
 import { LoadingDialog } from '@/components/loading/LoadingDialog';
 
-// -- partials --
-import { ProductFormSidebar } from './partials/product-form-sidebar';
+// -- Partials --
+import { BlockKey, ProductFormSidebar } from './partials/product-form-sidebar';
 import { ProductVariantTable } from './partials/ProductVariantTable';
+import ProductCharacteristics from './partials/ProductCharacteristics';
+import ShippingSection from './partials/ShippingSection';
+import ProductDescription from './partials/ProductDescription';
+import InfoBasic from './partials/InfoBasic';
+import { ProductExtraMeta } from './content-score';
 
 // -- React hook form --
 import * as yup from 'yup';
@@ -35,26 +40,26 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { TSKUs, VariantsType } from '@/types/product';
 import { createProductBySeller } from '@/services/product.service';
 import { uploadMultipleFiles } from '@/services/media.service';
-
-// -- Partial --
-import ProductCharacteristics from './partials/ProductCharacteristics';
-import ShippingSection from './partials/ShippingSection';
-import ProductDescription from './partials/ProductDescription';
-import InfoBasic from './partials/InfoBasic';
 import { useTranslation } from 'react-i18next';
 
-interface ICategory {
-  id: string;
-  name: string;
-  children?: ICategory[];
-}
 type RichTextEditorHandle = {
   getContent: () => string;
   setContent: (value: string) => void;
 };
 
+const INITIAL_EXTRA_META: ProductExtraMeta = {
+  characteristics: {},
+  stock: 0,
+  weight: '',
+  width: '',
+  length: '',
+  height: '',
+  shippingUnit: '',
+};
+
 export const CreateProductPage = () => {
   const { t } = useTranslation();
+  const router = useRouter();
 
   const productSchema = useMemo(
     () =>
@@ -84,7 +89,6 @@ export const CreateProductPage = () => {
             }),
           )
           .required('Danh sách thuộc tính sản phẩm là bắt buộc'),
-
         skus: yup
           .array()
           .of(
@@ -112,40 +116,41 @@ export const CreateProductPage = () => {
       }),
     [t],
   );
-  const blockRefs = {
-    basic: useRef<HTMLDivElement>(null),
-    characteristics: useRef<HTMLDivElement>(null),
-    pricing: useRef<HTMLDivElement>(null),
-    description: useRef<HTMLDivElement>(null),
-    shipping: useRef<HTMLDivElement>(null),
-  };
 
-  type BlockKey = keyof typeof blockRefs;
+  const basicRef = useRef<HTMLDivElement>(null);
+  const characteristicsRef = useRef<HTMLDivElement>(null);
+  const pricingRef = useRef<HTMLDivElement>(null);
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  const shippingRef = useRef<HTMLDivElement>(null);
 
   const scrollToBlock = useCallback((key: BlockKey) => {
-    blockRefs[key].current?.scrollIntoView({
+    const map: Record<BlockKey, HTMLDivElement | null> = {
+      basic: basicRef.current,
+      characteristics: characteristicsRef.current,
+      pricing: pricingRef.current,
+      description: descriptionRef.current,
+      shipping: shippingRef.current,
+    };
+    map[key]?.scrollIntoView({
       behavior: 'smooth',
       block: 'start',
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const editorRef = useRef<RichTextEditorHandle>(null);
+  const blobUrlsRef = useRef<Set<string>>(new Set());
+  const applyPriceRef = useRef<HTMLInputElement>(null);
+  const applyQuantityRef = useRef<HTMLInputElement>(null);
+
   // -- State --
-  const [editorContent, setEditorContent] = useState<string>('');
   const [variants, setVariants] = useState<VariantsType>([]);
   const [skus, setSkus] = useState<TSKUs[]>([]);
-  const [applyValue, setApplyValue] = useState({
-    price: '',
-    quantity: '',
-  });
-  const router = useRouter();
+  const [isUploading, setIsUploading] = useState(false);
+  const [extraMeta, setExtraMeta] =
+    useState<ProductExtraMeta>(INITIAL_EXTRA_META);
 
   const { data: categorys, isLoading } = useGetCategories(
-    {
-      page: 1,
-      limit: 10,
-    },
+    { page: 1, limit: 10 },
     {
       select: (data) => data.data,
       staleTime: 1000 * 60 * 5,
@@ -156,10 +161,7 @@ export const CreateProductPage = () => {
   );
 
   const { data: brandData, isLoading: isLoadingBrand } = useGetBrands(
-    {
-      page: 1,
-      limit: 100,
-    },
+    { page: 1, limit: 100 },
     {
       select: (data) => data?.data || [],
       staleTime: 1000 * 60 * 5,
@@ -168,8 +170,6 @@ export const CreateProductPage = () => {
       placeholderData: keepPreviousData,
     },
   );
-
-  const [isUploading, setIsUploading] = useState(false);
 
   const {
     control,
@@ -189,156 +189,162 @@ export const CreateProductPage = () => {
       skus: [] as TSKUs[],
       description: '',
       basePrice: 0,
-      status: 'DRAFT',
+      status: 'DRAFT' as 'PUBLISHED' | 'DRAFT',
       slugId: '',
     },
   });
 
+  // -- Extra metadata handlers (stable callbacks so memoized form sections never re-render) --
+  const handleCharacteristicChange = useCallback(
+    (index: number, value: string) => {
+      setExtraMeta((prev) => ({
+        ...prev,
+        characteristics: {
+          ...prev.characteristics,
+          [index]: value,
+        },
+      }));
+    },
+    [],
+  );
+
+  const handleShippingChange = useCallback(
+    (
+      field: 'weight' | 'width' | 'length' | 'height' | 'shippingUnit',
+      value: string,
+    ) => {
+      setExtraMeta((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+    },
+    [],
+  );
+
+  const handleStockChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const nextStock = Number(e.target.value || 0);
+      setExtraMeta((prev) =>
+        prev.stock === nextStock ? prev : { ...prev, stock: nextStock },
+      );
+    },
+    [],
+  );
+
   // -- onSubmit --
   const onSubmit = async (data: any) => {
     try {
-      if (!Object.keys(errors).length) {
-        const currentImages = getValues('images') || [];
-        const newFiles = currentImages
-          .filter((img: any) => img.file)
-          .map((img: any) => img.file);
+      const currentImages = getValues('images') || [];
+      const newFiles = currentImages
+        .filter((img: any) => img.file)
+        .map((img: any) => img.file);
 
-        let uploadedUrls: string[] = [];
-        if (newFiles.length > 0) {
-          setIsUploading(true);
-          try {
-            const uploadResults = await uploadMultipleFiles(newFiles, true);
-            console.log('uploadResults', uploadResults);
-            uploadedUrls = uploadResults.data.map((res: any) => res.url);
-          } catch (error) {
-            toastify.error('Images', 'Failed to upload product images');
-            setIsUploading(false);
-            return;
-          } finally {
-            setIsUploading(false);
-          }
+      let uploadedUrls: string[] = [];
+      if (newFiles.length > 0) {
+        setIsUploading(true);
+        try {
+          const uploadResults = await uploadMultipleFiles(newFiles, true);
+          uploadedUrls = uploadResults.data.map((res: any) => res.url);
+        } catch (error) {
+          toastify.error('Images', 'Failed to upload product images');
+          return;
+        } finally {
+          setIsUploading(false);
         }
+      }
 
-        let uploadIndex = 0;
-        const finalImageUrls = currentImages.map((img: any) => {
-          if (img.file) {
-            return uploadedUrls[uploadIndex++];
-          }
-          return img.previewUrl;
-        });
-
-        const payload = {
-          ...data,
-          images: finalImageUrls,
-        };
-
-        const res = await createProductBySeller(payload);
-        if (res.statusCode === 201) {
-          toastify.success('product', 'Create product successfully');
-          router.refresh();
-        } else {
-          toastify.error('product', 'An error occurred, please try again');
+      let uploadIndex = 0;
+      const finalImageUrls = currentImages.map((img: any) => {
+        if (img.file) {
+          return uploadedUrls[uploadIndex++];
         }
+        return img.previewUrl;
+      });
+
+      const payload = {
+        ...data,
+        images: finalImageUrls,
+      };
+
+      const res = await createProductBySeller(payload);
+      if (res.statusCode === 201) {
+        toastify.success('product', 'Create product successfully');
+        router.refresh();
+      } else {
+        toastify.error('product', 'An error occurred, please try again');
       }
     } catch (error) {
       toastify.error('product', 'An error occurred while submitting the form');
     }
   };
 
-  const filterCategories = (
-    categories: {
-      id: string;
-      name: string;
-      parentCategoryId: string | null;
-      children: any;
-    }[],
-  ): ICategory[] => {
-    if (!categories) {
-      return [];
-    }
-    const parentCategories = categories.filter(
-      (category) => category.parentCategoryId === null,
-    );
-
-    parentCategories.forEach((parentCategory) => {
-      parentCategory.children = categories
-        .filter((category) => category.parentCategoryId === parentCategory.id)
-        .map((category) => {
-          const children = categories.filter(
-            (subCategory) => subCategory.parentCategoryId === category.id,
-          );
-          return {
-            ...category,
-            children: children.length > 0 ? children : undefined,
-          };
-        });
-    });
-
-    return parentCategories.map((parentCategory) => ({
-      id: parentCategory.id,
-      name: parentCategory.name,
-      children: parentCategory.children,
-    }));
-  };
-
+  // -- Immutable variant handlers --
   const handleAddVariants = useCallback(() => {
     setVariants((prev) => [...prev, { value: '', options: [''] }]);
   }, []);
 
-  // --- Handle ---
-  const handleChangeVariantValue = (index: number, value: string) => {
-    setVariants((prev) => {
-      const updatedVariants = [...prev];
-      updatedVariants[index].value = value;
-      return updatedVariants;
-    });
-  };
+  const handleChangeVariantValue = useCallback(
+    (index: number, value: string) => {
+      setVariants((prev) =>
+        prev.map((v, i) => (i === index ? { ...v, value } : v)),
+      );
+    },
+    [],
+  );
 
-  const handleOptionChange = (
-    fieldIndex: number,
-    optionIndex: number,
-    newOption: string,
-  ) => {
-    setVariants((prev) => {
-      const updated = [...prev];
-      updated[fieldIndex].options[optionIndex] = newOption;
-      return updated;
-    });
-  };
+  const handleOptionChange = useCallback(
+    (fieldIndex: number, optionIndex: number, newOption: string) => {
+      setVariants((prev) =>
+        prev.map((v, i) => {
+          if (i !== fieldIndex) return v;
+          const nextOptions = v.options.map((opt, j) =>
+            j === optionIndex ? newOption : opt,
+          );
+          return { ...v, options: nextOptions };
+        }),
+      );
+    },
+    [],
+  );
 
-  const handleAddOption = (fieldIndex: number) => {
-    setVariants((prev) => {
-      const updated = [...prev];
-      updated[fieldIndex].options.push('');
-      return updated;
-    });
-  };
+  const handleAddOption = useCallback((fieldIndex: number) => {
+    setVariants((prev) =>
+      prev.map((v, i) =>
+        i === fieldIndex ? { ...v, options: [...v.options, ''] } : v,
+      ),
+    );
+  }, []);
 
-  const handleRemoveOption = (fieldIndex: number, optionIndex: number) => {
-    setVariants((prev) => {
-      const updated = [...prev];
-      updated[fieldIndex].options.splice(optionIndex, 1);
-      return updated;
-    });
-  };
+  const handleRemoveOption = useCallback(
+    (fieldIndex: number, optionIndex: number) => {
+      setVariants((prev) =>
+        prev.map((v, i) =>
+          i === fieldIndex
+            ? { ...v, options: v.options.filter((_, j) => j !== optionIndex) }
+            : v,
+        ),
+      );
+    },
+    [],
+  );
 
-  const handleRemoveVariant = (index: number) => {
+  const handleRemoveVariant = useCallback((index: number) => {
     setVariants((prev) => prev.filter((_, i) => i !== index));
-  };
+  }, []);
 
-  const handleApplyAllSkus = () => {
+  const handleApplyAllSkus = useCallback(() => {
+    const priceVal = applyPriceRef.current?.value;
+    const qtyVal = applyQuantityRef.current?.value;
     setSkus((prev) => {
       const newSkus = prev.map((sku) => ({
         ...sku,
-        price: applyValue.price ? Number(applyValue.price) : sku.price,
-        quantity: applyValue.quantity
-          ? Number(applyValue.quantity)
-          : sku.quantity,
+        price: priceVal ? Number(priceVal) : sku.price,
+        quantity: qtyVal ? Number(qtyVal) : sku.quantity,
       }));
       setValue('skus', newSkus, { shouldValidate: false });
       return newSkus;
     });
-  };
+  }, [setValue]);
 
   const handleImageChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -352,20 +358,23 @@ export const CreateProductPage = () => {
         return;
       }
 
-      const filesToSelect = Array.from(files).slice(0, remainingSlots);
-      if (Array.from(files).length > remainingSlots) {
+      const fileArray = Array.from(files);
+      const filesToSelect = fileArray.slice(0, remainingSlots);
+      if (fileArray.length > remainingSlots) {
         toastify.info(
           'Images',
           `Only the first ${remainingSlots} images will be selected (max 8)`,
         );
       }
 
-      const newItems = filesToSelect.map((file) => ({
-        file,
-        previewUrl: URL.createObjectURL(file),
-      }));
+      const newItems = filesToSelect.map((file) => {
+        const previewUrl = URL.createObjectURL(file);
+        blobUrlsRef.current.add(previewUrl);
+        return { file, previewUrl };
+      });
 
       setValue('images', [...currentImages, ...newItems]);
+      event.target.value = '';
     },
     [getValues, setValue],
   );
@@ -374,68 +383,66 @@ export const CreateProductPage = () => {
     (index: number) => {
       const currentImages = getValues('images') || [];
       const itemToDelete = currentImages[index];
-      if (itemToDelete?.file) {
+      if (itemToDelete?.file && itemToDelete?.previewUrl) {
         URL.revokeObjectURL(itemToDelete.previewUrl);
+        blobUrlsRef.current.delete(itemToDelete.previewUrl);
       }
       const filterImages = currentImages.filter((_, i) => i !== index);
       setValue('images', filterImages);
     },
     [getValues, setValue],
   );
-  // --- End Handle ---
 
+  // Auto-generate slug when product name changes (subscription does not trigger root re-render)
   useEffect(() => {
     const subscription = watch((value, { name }) => {
       if (name === 'name') {
-        setValue('slugId', generateSlug(value.name || ''));
+        setValue('slugId', generateSlug(value.name || ''), {
+          shouldValidate: false,
+        });
       }
     });
     return () => subscription.unsubscribe();
   }, [watch, setValue]);
 
+  // Revoke any remaining blob URLs only on unmount
   useEffect(() => {
-    const images = getValues('images');
+    const urls = blobUrlsRef.current;
     return () => {
-      images?.forEach((img: any) => {
-        if (img?.file) {
-          URL.revokeObjectURL(img.previewUrl);
-        }
-      });
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getValues('images')]);
+  }, []);
 
+  // Debounced SKU generation when variants change
   useEffect(() => {
     const handler = setTimeout(() => {
       if (variants.length > 0) {
         const filteredVariants = variants
           .map((variant) => {
             if (variant.value === '') return null;
-
-            const newOptions = variant.options.filter((option) => option !== '');
-
-            return {
-              ...variant,
-              options: newOptions,
-            };
+            const newOptions = variant.options.filter(
+              (option) => option !== '',
+            );
+            return { ...variant, options: newOptions };
           })
-          .filter((variant) => variant !== null);
+          .filter((variant): variant is NonNullable<typeof variant> =>
+            Boolean(variant),
+          );
         const generatedSkus = generateSKUsV2(filteredVariants);
         setSkus(generatedSkus);
-        setValue('variants', filteredVariants);
+        setValue('variants', filteredVariants, { shouldValidate: false });
       } else {
-        if (skus.length > 0) {
-          setSkus([]);
-        }
+        setSkus((prev) => (prev.length > 0 ? [] : prev));
+        setValue('variants', [], { shouldValidate: false });
       }
     }, 300);
 
     return () => clearTimeout(handler);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variants]);
+  }, [variants, setValue]);
 
   useEffect(() => {
-    setValue('skus', skus, { shouldValidate: true });
+    setValue('skus', skus, { shouldValidate: false });
   }, [skus, setValue]);
 
   return (
@@ -443,173 +450,13 @@ export const CreateProductPage = () => {
       {(isLoading || isLoadingBrand || isUploading) && (
         <LoadingDialog isLoading />
       )}
-      <div className="flex justify-between gap-x-4">
+      <div className="flex flex-col lg:flex-row justify-between gap-4">
         <form
-          className="w-3/4 flex flex-col gap-y-4"
+          className="w-full lg:w-3/4 flex flex-col gap-y-4"
           onSubmit={handleSubmit(onSubmit)}
         >
-          {/* <div
-            ref={blockRefs.basic}
-            className="bg-white p-2 h-auto rounded-lg space-y-6"
-          >
-            <div className="text-lg font-semibold">Thông tin cơ bản</div>
-            <div className="grid gap-3">
-              <label className="text-sm font-medium">
-                <span className="text-destructive">*</span> Name
-              </label>
-              <Controller
-                name="name"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    {...field}
-                    id="name"
-                    type="name"
-                    placeholder="m@example.com"
-                  />
-                )}
-              />
-              {errors.name && (
-                <p className="text-red-500 text-sm">{errors.name.message}</p>
-              )}
-            </div>
-
-            {categorys && !isLoading && (
-              <div>
-                <Controller
-                  name="categories"
-                  control={control}
-                  render={({ field }) => (
-                    <CategorySelector
-                      {...field}
-                      categories={filterCategories(categorys)}
-                      control={control}
-                      errors={errors}
-                      onChange={(selectedCategories: string[]) =>
-                        field.onChange(selectedCategories)
-                      } // Cập nhật giá trị khi chọn danh mục
-                    />
-                  )}
-                />
-                {errors.categories && (
-                  <p className="text-red-500 text-sm">
-                    {errors.categories.message}
-                  </p>
-                )}
-              </div>
-            )}
-            <div className="grid gap-3">
-              <Label htmlFor="brandId">Thương hiệu</Label>
-              <Controller
-                name="brandId"
-                control={control}
-                render={({ field }) => {
-                  return (
-                    <Select
-                      value={String(field.value)}
-                      onValueChange={(e) => {
-                        field.onChange(Number(e));
-                      }}
-                    >
-                      <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder="Chọn thương hiệu" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {brandData &&
-                            brandData.map(
-                              (item: { id: number; name: string }) => (
-                                <SelectItem
-                                  key={item.id}
-                                  value={String(item.id)}
-                                >
-                                  {item.name}
-                                </SelectItem>
-                              ),
-                            )}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  );
-                }}
-              />
-              {errors.brandId && (
-                <p className="text-red-500 text-sm">{errors.brandId.message}</p>
-              )}
-            </div>
-
-            <div className="grid gap-3 w-[180px]">
-              <label className="text-sm font-medium">Slug</label>
-              <Controller
-                name="slugId"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    {...field}
-                    id="slugId"
-                    type="text"
-                    placeholder="Nhập vào"
-                  />
-                )}
-              />
-              {errors.slugId && (
-                <p className="text-red-500 text-sm">{errors.slugId.message}</p>
-              )}
-            </div>
-
-            <div className="grid gap-3">
-              <Label htmlFor="brandId">{`Ảnh (${watch('images')?.length > 0 ? watch('images').length : 0}/8)`}</Label>
-              <div className="flex gap-x-2">
-                {watch('images') &&
-                  watch('images').map((image, index) => (
-                    <div
-                      className="group w-16 h-16 border-2 border-dashed border-border rounded-lg flex items-center justify-center hover:bg-muted/50 transition-colors relative"
-                      key={index}
-                    >
-                      <Image
-                        width={100}
-                        height={100}
-                        src={image ? image : '/placeholder.svg'}
-                        alt={`product`}
-                        className="w-full h-full object-cover rounded"
-                      />
-                      <div className="absolute bottom-0 cursor-pointer opacity-0 transition-opacity duration-200 group-hover:opacity-100 flex gap-x-1.5 justify-center bg-black/60 rounded-b-lg rounded-bl-lg backdrop-blur-md w-full overflow-hidden">
-                        <Icon
-                          icon={'lsicon:view-outline'}
-                          width={18}
-                          height={18}
-                          className="text-blue-500"
-                        />
-                        <Icon
-                          icon={'material-symbols:close'}
-                          width={18}
-                          height={18}
-                          className="text-red-500"
-                          onClick={() => handleDeleteImage(index)}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                <label className="cursor-pointer">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => handleImageChange(e)}
-                  />
-                  <div className="w-16 h-16 border-2 border-dashed border-border rounded-lg flex items-center justify-center hover:bg-muted/50 transition-colors">
-                    <ImagePlus className="w-6 h-6 text-muted-foreground" />
-                  </div>
-                </label>
-              </div>
-              {errors.images && (
-                <p className="text-red-500 text-sm">{errors.images.message}</p>
-              )}
-            </div>
-          </div> */}
-
           <InfoBasic
-            blockRefBasic={blockRefs.basic}
+            blockRefBasic={basicRef}
             brandData={brandData}
             categorys={categorys}
             control={control}
@@ -617,15 +464,15 @@ export const CreateProductPage = () => {
             handleDeleteImage={handleDeleteImage}
             handleImageChange={handleImageChange}
             isUploading={isUploading}
-            images={watch('images')}
           />
 
           <ProductCharacteristics
-            blockRefCharacteristics={blockRefs.characteristics}
+            blockRefCharacteristics={characteristicsRef}
+            onCharacteristicChange={handleCharacteristicChange}
           />
 
           <div
-            ref={blockRefs.pricing}
+            ref={pricingRef}
             className="bg-white p-4 h-auto rounded-lg flex flex-col gap-y-4"
           >
             <div className="text-lg font-semibold">
@@ -642,14 +489,6 @@ export const CreateProductPage = () => {
                 control={control}
                 render={({ field }) => (
                   <InputGroup className="max-w-3xs">
-                    {/* <InputGroupInput
-                      {...field}
-                      max={120000000}
-                      id="basePrice"
-                      type="number"
-                      placeholder="Nhập vào"
-                      
-                    /> */}
                     <Input
                       {...field}
                       max={120000000}
@@ -676,10 +515,12 @@ export const CreateProductPage = () => {
               </label>
               <Input
                 max={9999}
+                min={0}
                 defaultValue={0}
                 id="quantity"
                 type="number"
                 placeholder="Nhập vào"
+                onChange={handleStockChange}
                 className="max-w-3xs"
               />
             </div>
@@ -700,12 +541,12 @@ export const CreateProductPage = () => {
                       minLength={1}
                       type="text"
                       className="max-w-80"
-                      onChange={(e) => {
-                        const newValue = e.target.value;
-                        handleChangeVariantValue(indexVariant, newValue);
-                      }}
+                      onChange={(e) =>
+                        handleChangeVariantValue(indexVariant, e.target.value)
+                      }
                     />
                     <Button
+                      type="button"
                       className="text-red-500 hover:text-red-500 absolute top-2 right-2 cursor-pointer bg-transparent"
                       variant={'outline'}
                       onClick={() => handleRemoveVariant(indexVariant)}
@@ -744,6 +585,7 @@ export const CreateProductPage = () => {
                       {(indexOption === 0 ||
                         indexOption !== variant.options.length - 1) && (
                         <Button
+                          type="button"
                           className={`p-0 ${
                             indexOption === 0
                               ? 'cursor-not-allowed !pointer-events-auto'
@@ -786,28 +628,20 @@ export const CreateProductPage = () => {
                 <div className="font-semibold">
                   {t('sellercenter.products.create.variantList')}
                 </div>
-                <div className="flex justify-between">
-                  <div className="flex">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <div className="flex gap-2">
                     <InputGroup>
                       <InputGroupInput
+                        ref={applyPriceRef}
+                        type="number"
                         placeholder={t('sellercenter.products.create.price')}
-                        onChange={(e) =>
-                          setApplyValue((prev) => ({
-                            ...prev,
-                            ['price']: e.target.value,
-                          }))
-                        }
                       />
                       <InputGroupAddon>đ</InputGroupAddon>
                     </InputGroup>
                     <Input
+                      ref={applyQuantityRef}
+                      type="number"
                       placeholder={t('sellercenter.products.create.stock')}
-                      onChange={(e) =>
-                        setApplyValue((prev) => ({
-                          ...prev,
-                          ['quantity']: e.target.value,
-                        }))
-                      }
                     />
                   </div>
                   <Button
@@ -825,16 +659,20 @@ export const CreateProductPage = () => {
               <p className="text-red-500 text-sm">{errors.skus.message}</p>
             )}
           </div>
+
           <ProductDescription
-            blockRefDescription={blockRefs.description}
+            blockRefDescription={descriptionRef}
             control={control as any}
             errors={errors}
             editorRef={editorRef}
           />
+
           <ShippingSection
-            blockRefShipping={blockRefs.shipping}
+            blockRefShipping={shippingRef}
             errors={errors}
+            onShippingChange={handleShippingChange}
           />
+
           <div className="sticky bottom-0 shadow-[0_3px_10px_rgb(0,0,0,0.2)] bg-white flex justify-end gap-4 p-4 z-50">
             <Button
               variant={'outline'}
@@ -855,9 +693,16 @@ export const CreateProductPage = () => {
             </Button>
           </div>
         </form>
-        <div className="w-1/4 relative">
+
+        <div className="w-full lg:w-1/4 relative">
           <div className="sticky top-4">
-            <ProductFormSidebar scrollToBlock={scrollToBlock} />
+            <ProductFormSidebar
+              control={control}
+              scrollToBlock={scrollToBlock}
+              brandData={brandData}
+              categorys={categorys}
+              extraMeta={extraMeta}
+            />
           </div>
         </div>
       </div>

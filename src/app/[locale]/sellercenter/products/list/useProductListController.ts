@@ -45,6 +45,7 @@ export const useProductListController = () => {
     data: response,
     isLoading,
     isError,
+    refetch,
   } = useGetSellerProducts(queryParams);
   const productsData = response?.data;
 
@@ -86,6 +87,7 @@ export const useProductListController = () => {
     productsData,
     isLoading,
     isError,
+    refetch,
     handleTabChange,
     handleSearch,
   };

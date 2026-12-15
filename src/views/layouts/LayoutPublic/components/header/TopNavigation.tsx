@@ -9,8 +9,8 @@ export const TopNavigation = () => {
   const { t } = useTranslation();
   return (
     <div className="container mx-auto max-w-7xl px-4">
-      <div className="flex items-center justify-between py-2 text-xs text-muted-foreground">
-        <nav className="flex items-center gap-4">
+      <div className="flex items-center justify-between py-1.5 text-xs text-muted-foreground">
+        <nav className="flex items-center gap-4 min-w-0">
           <ul className="flex items-center gap-4">
             {topNavItems.map((item) => (
               <li key={item.href}>
@@ -23,22 +23,19 @@ export const TopNavigation = () => {
               </li>
             ))}
           </ul>
-          <div className="w-px h-4 bg-border"></div>
-          <p className="text-xs">
+          <span className="hidden lg:block w-px h-3.5 bg-border" />
+          <p className="hidden lg:block text-xs truncate">
             <Trans
               i18nKey="header.deliveryInfo"
               components={{
-                1: <span className="text-orange-700 font-semibold" />,
-                2: <span className="text-orange-700 font-semibold" />,
+                1: <span className="text-rose-600 dark:text-rose-400 font-semibold" />,
+                2: <span className="text-rose-600 dark:text-rose-400 font-semibold" />,
               }}
             />
           </p>
         </nav>
 
-        <ul className="flex items-center gap-4">
-          <li>
-            <LocaleSwitcher />
-          </li>
+        <ul className="flex items-center gap-4 shrink-0">
           {rightNavItems.map((item) => (
             <li key={item.href}>
               <Link
@@ -49,6 +46,9 @@ export const TopNavigation = () => {
               </Link>
             </li>
           ))}
+          <li className="border-l border-border pl-3">
+            <LocaleSwitcher />
+          </li>
         </ul>
       </div>
     </div>

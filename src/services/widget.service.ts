@@ -125,3 +125,80 @@ export const updateManyWidgets = async (
     };
   }
 };
+
+export const getPublicWidgetsByTemplate = async (
+  templateId: number,
+): Promise<ApiResponse> => {
+  try {
+    const res = await axiosInstance.get(
+      `${API_ENDPOINT.SELLER_STORE.WIDGET}/template/${templateId}/public`,
+    );
+    return {
+      status: 'success',
+      message: 'Fetch public widgets success.',
+      data: res.data?.data ?? res.data,
+      error: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    return {
+      status: 'error',
+      message:
+        error?.response?.data?.message || 'Unable to fetch public widgets.',
+      data: null,
+      error: error?.response?.data?.message || 'Unknown error',
+      errorCode: error?.response?.status || 500,
+    };
+  }
+};
+
+export const getWidgetById = async (id: number): Promise<ApiResponse> => {
+  try {
+    const res = await axiosInstance.get(
+      `${API_ENDPOINT.SELLER_STORE.WIDGET}/${id}`,
+    );
+    return {
+      status: 'success',
+      message: 'Fetch widget detail success.',
+      data: res.data?.data ?? res.data,
+      error: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    return {
+      status: 'error',
+      message:
+        error?.response?.data?.message || 'Unable to fetch widget detail.',
+      data: null,
+      error: error?.response?.data?.message || 'Unknown error',
+      errorCode: error?.response?.status || 500,
+    };
+  }
+};
+
+export const updateWidgetById = async (
+  id: number,
+  payload: Record<string, any>,
+): Promise<ApiResponse> => {
+  try {
+    const res = await axiosInstance.patch(
+      `${API_ENDPOINT.SELLER_STORE.WIDGET}/${id}`,
+      payload,
+    );
+    return {
+      status: 'success',
+      message: 'Update widget success.',
+      data: res.data?.data ?? res.data,
+      error: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    return {
+      status: 'error',
+      message: error?.response?.data?.message || 'Unable to update widget.',
+      data: null,
+      error: error?.response?.data?.message || 'Unknown error',
+      errorCode: error?.response?.status || 500,
+    };
+  }
+};

@@ -1,188 +1,330 @@
 'use client';
 
-import { useState } from 'react';
-import { MessageCircle, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Bot,
+  ChevronRight,
+  CircleHelp,
+  House,
+  MessagesSquare,
+  Search,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { useAuthStore } from '@/stores/auth.store';
+import { AiHistory } from '@/components/ai-chat-history';
+import { AiThread } from '@/components/ai-chat-thread';
+import { AiConversation, getAiConversations } from '@/services/ai.service';
 
-interface Conversation {
-  id: string;
-  name: string;
-  avatar: string;
-  lastMessage: string;
-  time: string;
-  unread?: boolean;
-}
-
-const mockConversations: Conversation[] = [
-  {
-    id: '1',
-    name: 'Ấn Vật Catsky Fo...',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=1',
-    lastMessage: 'Hi there! Need an upd...',
-    time: '15:46',
-  },
-  {
-    id: '2',
-    name: '89gunda...',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=2',
-    lastMessage: 'HUY NGANG = KH...',
-    time: 'Ngày hôm qua',
-    unread: true,
-  },
-  {
-    id: '3',
-    name: 'PHONG VU Digit...',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=3',
-    lastMessage: '[Evaluation card] Dân...',
-    time: '20/09',
-  },
-  {
-    id: '4',
-    name: 'NEWSEVEN Offi...',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=4',
-    lastMessage: '[Dân nhân]',
-    time: '19/06',
-  },
-  {
-    id: '5',
-    name: 'Ram Laptop - Q...',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=5',
-    lastMessage: 'đã thời cơ để yêu di ạ...',
-    time: '16/06',
-  },
-];
+const tabs = [
+  { id: 'home', label: 'Trang chủ', icon: House },
+  { id: 'messages', label: 'Tin nhắn', icon: MessagesSquare },
+  { id: 'help', label: 'Trợ giúp', icon: CircleHelp },
+] as const;
+type Tab = (typeof tabs)[number]['id'];
 
 export function ChatWidget() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [selectedConversation, setSelectedConversation] = useState<
-    string | null
-  >(null);
+  const user = useAuthStore((state) => state.user);
+  const loading = useAuthStore((state) => state.loading);
+  return (
+    <AiChat
+      key={user?.id ?? 'guest'}
+      authenticated={!!user}
+      loading={loading}
+    />
+  );
+}
+
+function AiChat({
+  authenticated,
+  loading,
+}: {
+  authenticated: boolean;
+  loading: boolean;
+}) {
+  const { locale = 'vi' } = useParams<{ locale: string }>();
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>('home');
+  const [thread, setThread] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [generation, setGeneration] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  function select(id: string | null) {
+    setSelected(id);
+    setGeneration((value) => value + 1);
+    setTab('messages');
+    setThread(true);
+  }
 
   return (
-    <>
-      {/* Floating Button */}
-      <div className="fixed bottom-4 right-4 z-40 transition-transform duration-300 ease-out scale-100">
+    <Popover
+      open={open}
+      onOpenChange={(value) => {
+        setOpen(value);
+        if (!value) setBusy(false);
+      }}
+    >
+      <PopoverTrigger asChild>
         <Button
-          onClick={() => setIsOpen(!isOpen)}
-          size="lg"
-          className="rounded-full w-14 h-14 shadow-lg hover:shadow-xl transition-shadow"
-          aria-label="Open chat"
+          className="fixed bottom-4 right-4 z-40 size-14 rounded-full bg-[#00b8db] text-[#101214] shadow-lg hover:bg-[#26c6e4]"
+          size="icon"
+          aria-label="Trò chuyện với FastE AI"
         >
-          <div
-            className={`transition-all duration-200 ${isOpen ? 'rotate-90' : 'rotate-0'}`}
-          >
-            {isOpen ? (
-              <X className="w-6 h-6" />
-            ) : (
-              <MessageCircle className="w-6 h-6" />
-            )}
-          </div>
+          <Bot className="size-6" aria-hidden="true" />
         </Button>
-      </div>
-
-      {/* Chat Window */}
-      {isOpen && (
-        <div className="fixed bottom-20 right-4 z-40 w-full max-w-lg md:max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-300">
-          <div className="bg-white dark:bg-slate-950 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-800 overflow-hidden flex flex-col h-96 md:h-[500px]">
-            {/* Header */}
-            <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Chat</h2>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="end"
+        sideOffset={12}
+        aria-label="Hỗ trợ FastE"
+        className="dark flex h-[min(48rem,calc(100dvh-6rem))] w-[calc(100vw-2rem)] max-w-[480px] flex-col gap-0 overflow-hidden rounded-3xl border border-[#292b2d] bg-[#141719] p-0 text-[#f4f4f4] shadow-2xl [--muted-foreground:#a3a5a8] [--accent:#292c2f] [--accent-foreground:#f4f4f4] [--destructive:#ff8b8b]"
+      >
+        <header
+          className={`flex shrink-0 items-center justify-between px-5 pt-5 ${tab === 'home' ? 'bg-[#191a19]' : 'pb-4'}`}
+        >
+          {tab === 'messages' && thread ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Quay lại tin nhắn"
+              onClick={() => setThread(false)}
+              disabled={busy}
+            >
+              <ArrowLeft />
+            </Button>
+          ) : (
+            <span className="text-sm font-semibold tracking-wide">
+              {tab === 'home'
+                ? 'FastE'
+                : tab === 'messages'
+                  ? 'Tin nhắn'
+                  : 'Trợ giúp'}
+            </span>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Đóng hỗ trợ"
+            onClick={() => setOpen(false)}
+          >
+            <X className="size-4" />
+          </Button>
+        </header>
+        <div
+          className="flex min-h-0 flex-1 flex-col"
+          id="faste-support-panel"
+          role="region"
+          aria-labelledby={`faste-tab-${tab}`}
+        >
+          {tab === 'home' ? (
+            <SupportHome
+              authenticated={authenticated}
+              loading={loading}
+              locale={locale}
+              onSelect={select}
+              onHelp={() => setTab('help')}
+            />
+          ) : tab === 'help' ? (
+            <div className="space-y-3 overflow-y-auto p-5">
+              <h2 className="mb-5 text-xl font-semibold">
+                Chúng mình có thể giúp gì?
+              </h2>
+              <SupportLinks locale={locale} />
               <button
-                onClick={() => setIsOpen(false)}
-                className="hover:bg-blue-700 rounded-lg p-1 transition-colors"
-                aria-label="Close chat"
+                className="flex w-full items-center justify-between rounded-xl border border-[#303336] p-4 text-left text-sm hover:bg-white/5"
+                onClick={() => select(null)}
               >
-                <X className="w-5 h-5" />
+                Hỏi trợ lý FastE
+                <Send className="size-4 text-[#00b8db]" />
               </button>
             </div>
-
-            <div className="flex flex-1 overflow-hidden">
-              {/* Conversation List */}
-              <div className="w-full md:w-64 border-r border-gray-200 dark:border-slate-800 flex flex-col">
-                {/* Search Bar */}
-                <div className="p-4 border-b border-gray-200 dark:border-slate-800">
-                  <input
-                    type="text"
-                    placeholder="Tìm theo tên"
-                    className="w-full px-3 py-2 rounded-lg bg-gray-100 dark:bg-slate-900 text-sm placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                {/* Conversations */}
-                <ScrollArea className="flex-1">
-                  <div className="space-y-1 p-2">
-                    {mockConversations.map((conversation) => (
-                      <button
-                        key={conversation.id}
-                        onClick={() => setSelectedConversation(conversation.id)}
-                        className={`w-full p-3 rounded-lg transition-colors text-left hover:bg-gray-100 dark:hover:bg-slate-900 ${
-                          selectedConversation === conversation.id
-                            ? 'bg-blue-50 dark:bg-slate-900'
-                            : ''
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="relative">
-                            <Avatar className="w-10 h-10">
-                              <AvatarImage
-                                src={conversation.avatar || '/placeholder.svg'}
-                                alt={conversation.name}
-                              />
-                              <AvatarFallback>
-                                {conversation.name[0]}
-                              </AvatarFallback>
-                            </Avatar>
-                            {conversation.unread && (
-                              <div className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                                1
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="font-medium text-sm truncate">
-                                {conversation.name}
-                              </p>
-                              <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                                {conversation.time}
-                              </span>
-                            </div>
-                            <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
-                              {conversation.lastMessage}
-                            </p>
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </ScrollArea>
-              </div>
-
-              {/* Welcome Screen / Chat Area */}
-              <div className="hidden md:flex flex-1 flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-slate-900 dark:to-slate-800 p-6 animate-in fade-in duration-500">
-                <div className="text-center">
-                  <div className="mb-6 flex justify-center">
-                    <div className="relative">
-                      <div className="absolute inset-0 bg-blue-400 rounded-full blur-xl opacity-20"></div>
-                      <div className="relative bg-white dark:bg-slate-950 rounded-full p-6 shadow-lg">
-                        <MessageCircle className="w-12 h-12 text-blue-500" />
-                      </div>
-                    </div>
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
-                    Chào mừng bạn đến với FastE Chat!
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-400">
-                    Start chatting with our sellers now!
-                  </p>
-                </div>
-              </div>
+          ) : loading ? (
+            <div
+              className="space-y-3 p-5"
+              role="status"
+              aria-label="Đang tải tin nhắn"
+            >
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-4/5" />
+              <Skeleton className="h-10 w-3/5" />
             </div>
-          </div>
+          ) : !authenticated ? (
+            <div className="space-y-4 p-5">
+              <p className="text-sm text-muted-foreground">
+                Đăng nhập để gửi tin nhắn và xem lịch sử hội thoại.
+              </p>
+              <Button asChild>
+                <Link href={`/${locale}/login`}>Đăng nhập</Link>
+              </Button>
+            </div>
+          ) : thread ? (
+            <AiThread
+              key={`${selected ?? 'new'}-${generation}`}
+              initialId={selected}
+              locale={locale}
+              onBusyChange={setBusy}
+            />
+          ) : (
+            <AiHistory selected={selected} disabled={busy} onSelect={select} />
+          )}
         </div>
-      )}
+        <nav
+          aria-label="Điều hướng hỗ trợ"
+          className="grid shrink-0 grid-cols-3 border-t border-[#303336] bg-[#141719] px-2 py-3"
+        >
+          {tabs.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              id={`faste-tab-${id}`}
+              type="button"
+              aria-current={tab === id ? 'page' : undefined}
+              aria-controls="faste-support-panel"
+              disabled={busy}
+              onClick={() => {
+                setTab(id);
+                if (id === 'messages') setThread(false);
+              }}
+              className={`flex min-h-12 flex-col items-center justify-center gap-1.5 rounded-lg text-xs transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-[#00b8db] disabled:opacity-50 ${tab === id ? 'font-semibold text-[#00b8db]' : 'text-[#a3a5a8]'}`}
+            >
+              <Icon className="size-5" />
+              {label}
+            </button>
+          ))}
+        </nav>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function SupportLinks({ locale }: { locale: string }) {
+  return (
+    <>
+      <Link
+        href={`/${locale}/faq`}
+        className="flex items-center justify-between rounded-xl border border-[#303336] p-4 text-sm hover:bg-white/5"
+      >
+        Câu hỏi thường gặp
+        <ArrowUpRight className="size-4 text-[#00b8db]" />
+      </Link>
+      <Link
+        href={`/${locale}/support`}
+        className="flex items-center justify-between rounded-xl border border-[#303336] p-4 text-sm hover:bg-white/5"
+      >
+        Trung tâm hỗ trợ FastE
+        <ArrowUpRight className="size-4 text-[#00b8db]" />
+      </Link>
     </>
+  );
+}
+
+function SupportHome({
+  authenticated,
+  loading,
+  locale,
+  onSelect,
+  onHelp,
+}: {
+  authenticated: boolean;
+  loading: boolean;
+  locale: string;
+  onSelect: (id: string | null) => void;
+  onHelp: () => void;
+}) {
+  const [recent, setRecent] = useState<AiConversation | null>(null);
+  const [pending, setPending] = useState(authenticated);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!authenticated) return;
+    let active = true;
+    getAiConversations()
+      .then((result) => {
+        if (active) setRecent(result.data[0] ?? null);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      })
+      .finally(() => {
+        if (active) setPending(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authenticated]);
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto bg-[linear-gradient(#191a19_0%,#191a19_35%,#141719_35%)] px-5 pb-5">
+      <h2 className="px-5 pb-7 pt-14 text-[28px] font-bold leading-tight tracking-tight">
+        Bạn cần hỗ trợ?
+        <br />
+        FastE luôn sẵn sàng.
+      </h2>
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={() => onSelect(null)}
+          className="flex w-full items-center justify-between rounded-xl bg-[#00b8db] px-5 py-4 text-left text-sm font-semibold text-[#101214] hover:bg-[#26c6e4]"
+        >
+          Chat nhanh với AI
+          <Send className="size-4" />
+        </button>
+        {authenticated && (
+          <button
+            onClick={() => (recent ? onSelect(recent.id) : onSelect(null))}
+            disabled={pending || loading}
+            className="w-full rounded-xl border border-[#303336] bg-[#141719] p-5 text-left hover:bg-[#1c1f21] disabled:opacity-60"
+          >
+            <span className="mb-3 block text-sm font-semibold">
+              Tin nhắn gần đây
+            </span>
+            <span className="flex items-center gap-3">
+              <Sparkles className="size-7 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm">
+                  {pending ? (
+                    <Skeleton className="h-4 w-3/4" />
+                  ) : failed ? (
+                    'Mở cuộc trò chuyện mới'
+                  ) : (
+                    recent?.title ||
+                    (recent
+                      ? 'Cuộc trò chuyện với FastE'
+                      : 'Bắt đầu trò chuyện với FastE')
+                  )}
+                </span>
+                <span className="mt-1 block text-xs text-[#a3a5a8]">
+                  {failed
+                    ? 'Chưa tải được lịch sử hội thoại'
+                    : 'Trợ lý mua sắm AI của bạn'}
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-[#a3a5a8]" />
+            </span>
+          </button>
+        )}
+        <SupportLinks locale={locale} />
+        <button
+          onClick={onHelp}
+          className="w-full rounded-xl border border-[#303336] bg-[#141719] p-2 text-left"
+        >
+          <span className="flex items-center justify-between rounded-lg bg-[#292c2f] px-3 py-3 text-sm font-semibold">
+            Tìm trợ giúp
+            <Search className="size-4 text-[#00b8db]" />
+          </span>
+        </button>
+      </div>
+    </div>
   );
 }

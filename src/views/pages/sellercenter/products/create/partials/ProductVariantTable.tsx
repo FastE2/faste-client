@@ -1,6 +1,12 @@
 'use client';
 
-import React, { Dispatch, SetStateAction, useCallback, memo } from 'react';
+import React, {
+  Dispatch,
+  SetStateAction,
+  useCallback,
+  useMemo,
+  memo,
+} from 'react';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { ImagePlus } from 'lucide-react';
@@ -192,12 +198,26 @@ export const ProductVariantTable = memo(function ProductVariantTable(props: TPro
     }
   }, [handleVariantChange]);
 
-  let attributeKeys: any[] = [];
-  if (skusData[0]?.attributes) {
-    attributeKeys = Object.keys(skusData[0].attributes);
-  }
+  const attributeKeys = useMemo(
+    () => (skusData[0]?.attributes ? Object.keys(skusData[0].attributes) : []),
+    [skusData],
+  );
 
-  const renderedAttributeKeyOne = new Set<string>();
+  // Precompute rowSpan counts & first-row index in O(n) instead of O(n^2) inside render
+  const { rowSpanByFirstKey, firstIndexByFirstKey } = useMemo(() => {
+    const counts = new Map<string, number>();
+    const firstIdx = new Map<string, number>();
+    const firstKey = attributeKeys[0];
+    if (firstKey) {
+      skusData.forEach((sku, idx) => {
+        const val = sku.attributes?.[firstKey];
+        if (!val) return;
+        counts.set(val, (counts.get(val) ?? 0) + 1);
+        if (!firstIdx.has(val)) firstIdx.set(val, idx);
+      });
+    }
+    return { rowSpanByFirstKey: counts, firstIndexByFirstKey: firstIdx };
+  }, [skusData, attributeKeys]);
 
   return (
     <Card className="overflow-hidden">
@@ -242,18 +262,15 @@ export const ProductVariantTable = memo(function ProductVariantTable(props: TPro
           </thead>
           <tbody>
             {skusData.map((sku, index) => {
-              const sizeAttributeKeyOne = skusData.filter(
-                (s) =>
-                  s.attributes[attributeKeys[0]] ===
-                  sku.attributes[attributeKeys[0]],
-              );
-              const shouldRenderImage = !renderedAttributeKeyOne.has(
-                sku.attributes[attributeKeys[0]],
-              );
-
-              if (shouldRenderImage && !!sku.attributes[attributeKeys[0]]) {
-                renderedAttributeKeyOne.add(sku.attributes[attributeKeys[0]]);
-              }
+              const firstKeyVal = attributeKeys[0]
+                ? sku.attributes?.[attributeKeys[0]]
+                : undefined;
+              const shouldRenderImage =
+                Boolean(firstKeyVal) &&
+                firstIndexByFirstKey.get(firstKeyVal!) === index;
+              const rowSpan = firstKeyVal
+                ? (rowSpanByFirstKey.get(firstKeyVal) ?? 1)
+                : 1;
 
               return (
                 <VariantTableRow
@@ -262,7 +279,7 @@ export const ProductVariantTable = memo(function ProductVariantTable(props: TPro
                   index={index}
                   attributeKeys={attributeKeys}
                   shouldRenderImage={shouldRenderImage}
-                  rowSpan={sizeAttributeKeyOne.length}
+                  rowSpan={rowSpan}
                   handleVariantChange={handleVariantChange}
                   handleImageUpload={handleImageUpload}
                   t={t}

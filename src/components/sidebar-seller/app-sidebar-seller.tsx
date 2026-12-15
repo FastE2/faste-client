@@ -163,25 +163,27 @@ export function AppSidebarSeller({
 }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <Link href={'/'} className="flex items-center gap-1.5 shrink-0">
+      <SidebarHeader className="overflow-hidden">
+        <Link
+          href={'/'}
+          className="flex items-center gap-2 min-w-0 overflow-hidden group-data-[collapsible=icon]:justify-center"
+        >
           <Image
             src="/images/logo.svg"
-            width={100}
-            height={100}
+            width={40}
+            height={40}
             alt="FastE3 logo"
-            className="dark:invert w-auto h-16"
+            className="dark:invert h-10 w-10 object-contain shrink-0"
           />
-          <span className="font-bold text-xl text-foreground hidden sm:block">
+          <span className="font-bold text-lg text-foreground truncate group-data-[collapsible=icon]:hidden">
             FastE Seller
           </span>
         </Link>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="overflow-x-hidden">
         <NavMainSeller items={SELLER_MENU_ITEMS} />
-        {/* <NavProjects projects={data.projects} /> */}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="overflow-hidden">
         <NavUser user={data.user} />
       </SidebarFooter>
       <SidebarRail />

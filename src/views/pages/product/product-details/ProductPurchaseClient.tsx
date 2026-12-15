@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { toastify } from '@/components/ToastNotification';
@@ -24,6 +25,7 @@ type Props = {
     | 'sold'
     | 'variants'
     | 'skus'
+    | 'brand'
   >;
   images: string[];
 };
@@ -37,6 +39,8 @@ export default function ProductPurchaseClient({ product, images }: Props) {
   const [isAdding, setIsAdding] = useState(false);
   const { setTotalCartItem, totalCartItem } = useCartStore();
   const { t } = useTranslation();
+  const router = useRouter();
+
   const skus = product.skus ?? EMPTY_SKUS;
   const variants = product.variants ?? EMPTY_VARIANTS;
   const totalSold = useMemo(() => calculateTotalSold(skus), [skus]);
@@ -56,17 +60,21 @@ export default function ProductPurchaseClient({ product, images }: Props) {
     });
   }, []);
 
-  const handleAddToCart = async () => {
+  const addSkuToCart = async (redirectToCart = false) => {
     if (!matchedSku || isAdding) return;
     setIsAdding(true);
     try {
       const response = await addToCart({ skuId: matchedSku.id, quantity });
       if (response.success === true) {
         setTotalCartItem(totalCartItem + quantity);
-        toastify.success(
-          t('common.status.success'),
-          t('product.messages.addSuccess'),
-        );
+        if (redirectToCart) {
+          router.push('/cart');
+        } else {
+          toastify.success(
+            t('common.status.success'),
+            t('product.messages.addSuccess'),
+          );
+        }
       } else {
         toastify.info(
           t('common.status.info'),
@@ -84,33 +92,36 @@ export default function ProductPurchaseClient({ product, images }: Props) {
   };
 
   return (
-    <div className="flex w-full flex-col items-start justify-between gap-6 bg-white p-4 dark:bg-black lg:flex-row lg:gap-8">
-      <div className="w-full lg:w-2/5">
-        <ImageGallery images={images} productName={product.name} />
-      </div>
-      <div className="w-full space-y-4 lg:w-3/5">
-        <ProductInfo
-          product={product}
-          matchedSku={matchedSku}
-          totalSold={totalSold}       
-        />
-        {skus.length > 0 && variants.length > 0 ? (
-          <VariantSelector
-            variants={variants}
-            selected={selected}
-            onSelect={handleSelect}
+    <section className="rounded-2xl border border-border/70 bg-card p-4 sm:p-6 shadow-xs">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-10">
+        <div className="lg:col-span-5 lg:sticky lg:top-24">
+          <ImageGallery images={images} productName={product.name} />
+        </div>
+        <div className="lg:col-span-7 space-y-5">
+          <ProductInfo
+            product={product}
+            matchedSku={matchedSku}
+            totalSold={totalSold}
           />
-        ) : null}
-        <AddToCartSection
-          matchedSku={matchedSku}
-          quantity={quantity}
-          setQuantity={setQuantity}
-          onAddToCart={handleAddToCart}
-          variantsLength={variants.length}
-          selectedLength={Object.keys(selected).length}
-          isPending={isAdding}
-        />
+          {skus.length > 0 && variants.length > 0 ? (
+            <VariantSelector
+              variants={variants}
+              selected={selected}
+              onSelect={handleSelect}
+            />
+          ) : null}
+          <AddToCartSection
+            matchedSku={matchedSku}
+            quantity={quantity}
+            setQuantity={setQuantity}
+            onAddToCart={() => addSkuToCart(false)}
+            onBuyNow={() => addSkuToCart(true)}
+            variantsLength={variants.length}
+            selectedLength={Object.keys(selected).length}
+            isPending={isAdding}
+          />
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

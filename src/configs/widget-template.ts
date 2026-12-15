@@ -1,4 +1,127 @@
-import { Widget, WidgetType } from '@/types/widget';
+import { TitleWidgetViewConfig, Widget, WidgetType } from '@/types/widget';
+
+export const DEFAULT_TITLE_VIEW_CONFIG: TitleWidgetViewConfig = {
+  title: 'Sản phẩm nổi bật của cửa hàng',
+  subtitle:
+    'Khám phá những sản phẩm mới nhất và ưu đãi hấp dẫn dành riêng cho bạn',
+  align: 'left',
+  size: 'md',
+  badgeText: 'Nổi bật',
+  showDivider: true,
+  actionLabel: '',
+  actionUrl: '',
+};
+
+export const DEFAULT_WIDGET_VIEW_CONFIGS: Record<
+  WidgetType,
+  Record<string, any>
+> = {
+  [WidgetType.TITLE]: DEFAULT_TITLE_VIEW_CONFIG,
+  [WidgetType.BANNER_CAROUSEL]: {
+    images: [
+      'https://salt.tikicdn.com/cache/w750/ts/tikimsp/cb/3f/52/5ed5314cabc00d10d36c789df95b4348.png.webp',
+    ],
+    height: 360,
+    autoplay: true,
+    autoplayDelay: 3500,
+  },
+  [WidgetType.BANNER_GRID4]: {
+    images: [
+      'https://salt.tikicdn.com/cache/w750/ts/tikimsp/cb/3f/52/5ed5314cabc00d10d36c789df95b4348.png.webp',
+      'https://salt.tikicdn.com/cache/w750/ts/tikimsp/cb/3f/52/5ed5314cabc00d10d36c789df95b4348.png.webp',
+      'https://salt.tikicdn.com/cache/w750/ts/tikimsp/cb/3f/52/5ed5314cabc00d10d36c789df95b4348.png.webp',
+      'https://salt.tikicdn.com/cache/w750/ts/tikimsp/cb/3f/52/5ed5314cabc00d10d36c789df95b4348.png.webp',
+    ],
+    height: 180,
+  },
+  [WidgetType.DISCOUNT]: {
+    title: 'Mã giảm giá của cửa hàng',
+    subtitle: 'Lưu mã để nhận ưu đãi khi thanh toán',
+    maxItems: 4,
+    showViewAll: true,
+  },
+  [WidgetType.CATEGORIES_CAROUSEL]: {
+    title: 'Danh mục nổi bật',
+    columns: 5,
+    items: [
+      { name: 'Điện thoại', icon: '📱' },
+      { name: 'Laptop', icon: '💻' },
+      { name: 'Tablet', icon: '📲' },
+      { name: 'Phụ kiện', icon: '🎧' },
+      { name: 'Đồng hồ', icon: '⌚' },
+    ],
+  },
+  [WidgetType.CATEGORIES_GRID]: {
+    title: 'Danh mục sản phẩm',
+    columns: 4,
+    items: [
+      { name: 'Điện thoại', icon: '📱' },
+      { name: 'Laptop', icon: '💻' },
+      { name: 'Phụ kiện', icon: '🎧' },
+      { name: 'Đồng hồ', icon: '⌚' },
+    ],
+  },
+  [WidgetType.PRODUCTS_ALL]: {
+    title: 'Sản phẩm nổi bật',
+    limit: 8,
+    columns: 4,
+    showViewAll: true,
+    sortBy: 'popular',
+  },
+  [WidgetType.PRODUCTS_GRID]: {
+    title: 'Gợi ý cho bạn',
+    limit: 8,
+    columns: 4,
+    showViewAll: true,
+    sortBy: 'newest',
+  },
+  [WidgetType.PRODUCTS_RATING]: {
+    title: 'Sản phẩm đánh giá cao',
+    limit: 6,
+    columns: 4,
+    showViewAll: true,
+    sortBy: 'popular',
+  },
+  [WidgetType.STORIES_CAROUSEL]: {
+    title: 'Bảng tin cửa hàng',
+    showAddButton: false,
+    items: [
+      { title: 'Sale 50%' },
+      { title: 'Hàng mới' },
+      { title: 'Review' },
+      { title: 'Tips hay' },
+    ],
+  },
+  [WidgetType.FLASH_SALE]: {
+    title: 'FLASH SALE',
+    countdownLabel: '02:45:30',
+    showCountdown: true,
+    showViewAll: true,
+    limit: 6,
+  },
+  [WidgetType.COLLECTIONS_VERTICAL]: {
+    title: 'Bộ sưu tập',
+    showViewAll: true,
+    items: [
+      { name: 'Bộ sưu tập mùa hè', count: 45 },
+      { name: 'Công nghệ mới nhất', count: 32 },
+      { name: 'Phụ kiện hot', count: 28 },
+    ],
+  },
+  [WidgetType.COLLECTIONS_CAROUSEL]: {
+    title: 'Bộ sưu tập nổi bật',
+    showViewAll: true,
+    items: [
+      { name: 'Bộ sưu tập mùa hè', count: 45 },
+      { name: 'Công nghệ mới nhất', count: 32 },
+      { name: 'Phụ kiện hot', count: 28 },
+    ],
+  },
+};
+
+export function getDefaultWidgetViewConfig(type: WidgetType) {
+  return DEFAULT_WIDGET_VIEW_CONFIGS[type] ?? {};
+}
 
 export const templateWidgets: Record<
   WidgetType,
@@ -10,6 +133,7 @@ export const templateWidgets: Record<
     label: 'Tiêu đề',
     icon: 'material-symbols:title',
     isVisible: true,
+    viewConfig: DEFAULT_TITLE_VIEW_CONFIG,
   },
   [WidgetType.DISCOUNT]: {
     id: '2',

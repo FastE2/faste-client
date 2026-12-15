@@ -35,14 +35,16 @@ const GuestGuard = (props: GuestGuardProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathName]);
 
-  if (
-    authContext.loading ||
-    (!authContext.loading && authContext.user !== null)
-  ) {
+  if (!authContext.loading && authContext.user !== null) {
     return fallback;
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      {authContext.loading && fallback}
+    </>
+  );
 };
 
 export default GuestGuard;

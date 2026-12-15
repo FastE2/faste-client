@@ -3,6 +3,17 @@ import { ApiResponse } from '@/types/api-response';
 import { TBodyCreateProduct } from '@/types/product';
 import axiosInstance from '@/utils/axios';
 import axios from 'axios';
+import { z } from 'zod';
+
+export const getPublicProductSlugId = async (id: number) => {
+  const productId = z.number().int().positive().parse(id);
+  const res = await axios.get(
+    `${API_ENDPOINT.MANAGE_PRODUCT.PRODUCT.PUBLIC}/${productId}`,
+  );
+  return z
+    .object({ data: z.object({ slugId: z.string().min(1) }) })
+    .parse(res.data).data.slugId;
+};
 
 // enpoint public
 export const getAllProductsPublic = async (
@@ -131,4 +142,22 @@ export const updateProductBySeller = async (
   } catch (error) {
     throw error;
   }
+};
+
+export const updateProductStatusBySeller = async (
+  id: number | string,
+  status: 'PUBLISHED' | 'DRAFT' | 'BANNED' | 'PENDING',
+) => {
+  const res = await axiosInstance.patch(
+    `${API_ENDPOINT.MANAGE_PRODUCT.PRODUCT.INDEX}/${id}/status`,
+    { status },
+  );
+  return res.data;
+};
+
+export const deleteProductBySeller = async (id: number | string) => {
+  const res = await axiosInstance.delete(
+    `${API_ENDPOINT.MANAGE_PRODUCT.PRODUCT.INDEX}/${id}`,
+  );
+  return res.data;
 };

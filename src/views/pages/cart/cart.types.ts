@@ -1,6 +1,7 @@
 export type CartProductSummary = {
   name: string;
   images: string[];
+  slugId?: string;
 };
 
 export type CartSKU = {
@@ -20,7 +21,7 @@ export type CartItemData = {
 };
 
 export type CartShopGroup = {
-  shop: { shopid: number; name: string };
+  shop: { shopid: number; name: string; slug?: string };
   cartItems: CartItemData[];
 };
 

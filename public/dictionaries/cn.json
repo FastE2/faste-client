@@ -46,12 +46,30 @@
     },
     "orders": {
       "title": "订单管理",
-      "all": "所有订单"
+      "all": "所有订单",
+      "reviews": "店铺评价",
+      "returns": "退货/退款"
+    },
+    "marketing": {
+      "title": "营销与促销",
+      "flashSale": "店铺闪购",
+      "vouchers": "优惠券",
+      "campaigns": "营销活动",
+      "ads": "广告推广"
+    },
+    "finance": {
+      "title": "财务管理",
+      "revenue": "收入与钱包"
     },
     "store": {
       "title": "店铺管理",
       "design": "店铺设计",
       "info": "店铺信息"
+    },
+    "serviceCenter": {
+      "title": "客户服务",
+      "chat": "客户聊天",
+      "complaints": "投诉管理"
     }
   },
   "sellercenter": {

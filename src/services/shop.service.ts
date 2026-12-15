@@ -84,7 +84,23 @@ export const getDetailShopMe = async (): Promise<ApiResponse> => {
   }
 };
 
-export const registerSeller = async (data: FormData): Promise<ApiResponse> => {
+export type TShopBody = {
+  name: string;
+  slug?: string;
+  description: string;
+  logo?: string;
+  banner?: string | null;
+  cover?: string | null;
+  addressShipId: number;
+  paymentMethods: string[];
+  taxCode: string;
+  businessType: string;
+  deliveryTypeIds: number[];
+};
+
+export const registerSeller = async (
+  data: TShopBody | FormData,
+): Promise<ApiResponse> => {
   try {
     const res = await axiosInstance.post(
       `${API_ENDPOINT.SHOP.INDEX}/register`,
@@ -93,7 +109,43 @@ export const registerSeller = async (data: FormData): Promise<ApiResponse> => {
     return {
       status: 'success',
       message: 'Register seller success.',
-      data: res.data.data,
+      data: res.data?.data ?? res.data,
+      error: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    throw error;
+  }
+};
+
+export const updateShop = async (
+  id: number,
+  data: Omit<TShopBody, 'slug'>,
+): Promise<ApiResponse> => {
+  try {
+    const res = await axiosInstance.patch(
+      `${API_ENDPOINT.SHOP.INDEX}/${id}`,
+      data,
+    );
+    return {
+      status: 'success',
+      message: 'Update shop success.',
+      data: res.data?.data ?? res.data,
+      error: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    throw error;
+  }
+};
+
+export const deleteShop = async (id: number): Promise<ApiResponse> => {
+  try {
+    const res = await axiosInstance.delete(`${API_ENDPOINT.SHOP.INDEX}/${id}`);
+    return {
+      status: 'success',
+      message: 'Delete shop success.',
+      data: res.data?.data ?? res.data,
       error: null,
       errorCode: null,
     };

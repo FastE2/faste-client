@@ -1,9 +1,11 @@
 'use client';
 
+import { memo } from 'react';
+import Link from 'next/link';
+import { ChevronRight, Store, Truck } from 'lucide-react';
+
 import { Checkbox } from '@/components/ui/checkbox';
 import { CartItem } from './cart-item';
-import { ChevronRight } from 'lucide-react';
-import { memo } from 'react';
 import type { CartShopGroup } from '../cart.types';
 
 interface ShopSectionProps {
@@ -25,35 +27,57 @@ export const ShopSection = memo(function ShopSection({
   onSelect,
   onSelectAll,
 }: ShopSectionProps) {
-  const allSelected = cartShop.cartItems.every((item) => selectedIds.has(item.id));
+  const allSelected =
+    cartShop.cartItems.length > 0 &&
+    cartShop.cartItems.every((item) => selectedIds.has(item.id));
+
+  const shopNameContent = (
+    <span className="inline-flex items-center gap-2 font-semibold text-foreground transition-colors group-hover:text-rose-600 dark:group-hover:text-rose-400">
+      <Store className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+      <span className="truncate">{cartShop.shop.name}</span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+    </span>
+  );
 
   return (
-    <div className="border border-border rounded-lg overflow-hidden">
+    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
       {/* Shop Header */}
-      <div className="bg-card p-4 border-b border-border flex items-center gap-3">
-        <Checkbox
-          checked={allSelected}
-          onCheckedChange={(checked) =>
-            onSelectAll(cartShop, checked as boolean)
-          }
-        />
-        <div className="flex items-center gap-2 flex-1">
-          <span className="font-semibold text-foreground">
-            {cartShop.shop.name}
-          </span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-        </div>
-      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/30 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Checkbox
+            checked={allSelected}
+            onCheckedChange={(checked) =>
+              onSelectAll(cartShop, Boolean(checked))
+            }
+            aria-label={`Chọn tất cả sản phẩm của ${cartShop.shop.name}`}
+          />
 
-      {/* Promotions */}
-      <div className="bg-yellow-50 dark:bg-yellow-950/20 px-4 py-2 border-b border-border">
-        <p className="text-xs text-yellow-700 dark:text-yellow-600">
+          {cartShop.shop.slug ? (
+            <Link
+              href={`/shop/${cartShop.shop.slug}`}
+              className="group min-w-0 truncate text-sm"
+            >
+              {shopNameContent}
+            </Link>
+          ) : (
+            <div className="group min-w-0 truncate text-sm">
+              {shopNameContent}
+            </div>
+          )}
+
+          <span className="hidden rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums sm:inline-flex">
+            {cartShop.cartItems.length} SP
+          </span>
+        </div>
+
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+          <Truck className="h-3.5 w-3.5" />
           Free Ship Extra
-        </p>
+        </span>
       </div>
 
       {/* Cart Items */}
-      <div className="divide-y divide-border">
+      <div className="divide-y divide-border/60">
         {cartShop.cartItems.map((item) => (
           <CartItem
             key={item.id}
@@ -66,6 +90,6 @@ export const ShopSection = memo(function ShopSection({
           />
         ))}
       </div>
-    </div>
+    </section>
   );
 });

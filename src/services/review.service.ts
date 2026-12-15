@@ -134,3 +134,108 @@ export const updateReview = async (
     };
   }
 };
+
+export const getReviewById = async (id: number): Promise<ApiResponse> => {
+  try {
+    const res = await axiosInstance.get(
+      `${API_ENDPOINT.MANAGE_ORDER.REVIEW.INDEX}/${id}`,
+    );
+    return {
+      status: 'success',
+      message: 'Fetch review detail success.',
+      data: res.data?.data ?? res.data,
+      error: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    return {
+      status: 'error',
+      message:
+        error?.response?.data?.message || 'Unable to fetch review detail.',
+      data: null,
+      error: error?.response?.data?.message || 'Unknown error',
+      errorCode: error?.response?.status || 500,
+    };
+  }
+};
+
+export const createReviewReply = async (
+  reviewId: number,
+  comment: string,
+): Promise<ApiResponse> => {
+  try {
+    const res = await axiosInstance.post(
+      `${API_ENDPOINT.MANAGE_ORDER.REVIEW.INDEX}/reply/${reviewId}`,
+      { comment },
+    );
+    return {
+      status: 'success',
+      message: 'Reply review success.',
+      data: res.data?.data ?? res.data,
+      error: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    return {
+      status: 'error',
+      message: error?.response?.data?.message || 'Unable to reply review.',
+      data: null,
+      error: error?.response?.data?.message || 'Unknown error',
+      errorCode: error?.response?.status || 500,
+    };
+  }
+};
+
+export const updateReviewReply = async (
+  replyId: number,
+  comment: string,
+): Promise<ApiResponse> => {
+  try {
+    const res = await axiosInstance.put(
+      `${API_ENDPOINT.MANAGE_ORDER.REVIEW.INDEX}/reply/${replyId}`,
+      { comment },
+    );
+    return {
+      status: 'success',
+      message: 'Update review reply success.',
+      data: res.data?.data ?? res.data,
+      error: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    return {
+      status: 'error',
+      message:
+        error?.response?.data?.message || 'Unable to update review reply.',
+      data: null,
+      error: error?.response?.data?.message || 'Unknown error',
+      errorCode: error?.response?.status || 500,
+    };
+  }
+};
+
+export const deleteReviewReply = async (
+  replyId: number,
+): Promise<ApiResponse> => {
+  try {
+    const res = await axiosInstance.delete(
+      `${API_ENDPOINT.MANAGE_ORDER.REVIEW.INDEX}/reply/${replyId}`,
+    );
+    return {
+      status: 'success',
+      message: 'Delete review reply success.',
+      data: res.data?.data ?? res.data,
+      error: null,
+      errorCode: null,
+    };
+  } catch (error: any) {
+    return {
+      status: 'error',
+      message:
+        error?.response?.data?.message || 'Unable to delete review reply.',
+      data: null,
+      error: error?.response?.data?.message || 'Unknown error',
+      errorCode: error?.response?.status || 500,
+    };
+  }
+};

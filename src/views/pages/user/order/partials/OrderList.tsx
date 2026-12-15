@@ -1,9 +1,10 @@
 'use client';
 
 import { memo } from 'react';
+import Link from 'next/link';
+import { PackageOpen, ShoppingBag } from 'lucide-react';
 import OrderCard from './order-card';
 import { Card } from '@/components/ui/card';
-import { Link } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PaginationWithLinks } from '@/components/pagination-table';
 import { useTranslation } from 'react-i18next';
@@ -17,17 +18,31 @@ interface OrderListProps {
   totalItem: number;
   handleProductRating: (id: number) => void;
   handleConfirnReceived: (id: number) => void;
+  onOrderUpdated?: () => void;
 }
 
 function EmptyOrder() {
   const { t } = useTranslation();
   return (
-    <Card className="p-12 text-center flex flex-col items-center gap-4">
-      <p className="text-gray-500 text-lg">{t('order.empty')}</p>
-
-      <Link href="/products">
-        <Button className="mt-2">{t('order.goShopping')}</Button>
-      </Link>
+    <Card className="rounded-2xl border-dashed border-border/80 bg-card/60 py-14 px-6 text-center flex flex-col items-center gap-3 shadow-none">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+        <PackageOpen className="h-7 w-7" />
+      </div>
+      <div className="space-y-1">
+        <p className="text-base font-semibold text-foreground">
+          {t('order.empty')}
+        </p>
+        <p className="text-xs text-muted-foreground max-w-sm">
+          Bạn chưa có đơn hàng nào ở trạng thái này. Khám phá hàng nghìn sản
+          phẩm ưu đãi ngay!
+        </p>
+      </div>
+      <Button asChild size="sm" className="mt-2 rounded-full px-6 bg-rose-600 hover:bg-rose-700 text-white">
+        <Link href="/product">
+          <ShoppingBag className="mr-1.5 h-4 w-4" />
+          {t('order.goShopping')}
+        </Link>
+      </Button>
     </Card>
   );
 }
@@ -40,12 +55,13 @@ const OrderList = memo(function OrderList({
   totalItem,
   handleProductRating,
   handleConfirnReceived,
+  onOrderUpdated,
 }: OrderListProps) {
   return (
-    <div className=" mx-auto">
+    <div className="space-y-4">
       {isLoading ? (
         <div className="space-y-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+          {Array.from({ length: 3 }).map((_, i) => (
             <OrderCardSkeleton key={i} />
           ))}
         </div>
@@ -59,13 +75,14 @@ const OrderList = memo(function OrderList({
               order={order}
               handleProductRating={handleProductRating}
               handleConfirnReceived={handleConfirnReceived}
+              onOrderUpdated={onOrderUpdated}
             />
           ))}
         </div>
       )}
 
-      {totalItem > 0 && (
-        <div className="pt-4 flex w-full justify-center">
+      {!isLoading && totalItem > 0 && (
+        <div className="pt-2 flex w-full justify-center">
           <PaginationWithLinks
             page={page}
             pageSize={limit}

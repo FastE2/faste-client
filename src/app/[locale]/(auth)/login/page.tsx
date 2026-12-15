@@ -1,6 +1,6 @@
 import { LoginForm } from '@/components/login-form';
 import GuardLayoutWrapper from '@/hocs/GuardLayoutWrapper';
-import RecaptchaProvider from '@/providers/RecaptchaProvider';
+// import RecaptchaProvider from '@/providers/RecaptchaProvider';
 import LayoutPublic from '@/views/layouts/LayoutPublic/LayoutPublic';
 import { Metadata } from 'next';
 import { ReactNode } from 'react';
@@ -16,11 +16,11 @@ export default function LoginPage() {
       guestGuard={true}
       getLayout={(page: ReactNode) => <LayoutPublic>{page}</LayoutPublic>}
     >
-      <div className="bg-muted flex  flex-col items-center justify-center p-6 md:p-10">
-        <div className="w-full max-w-sm md:max-w-3xl">
-          <RecaptchaProvider>
-            <LoginForm />
-          </RecaptchaProvider>
+      <div className="min-h-[calc(100vh-160px)] bg-muted/30 flex flex-col items-center justify-center px-4 py-8 sm:py-12">
+        <div className="w-full max-w-md md:max-w-4xl">
+          {/* <RecaptchaProvider> */}
+          <LoginForm />
+          {/* </RecaptchaProvider> */}
         </div>
       </div>
     </GuardLayoutWrapper>

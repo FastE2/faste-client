@@ -1,6 +1,34 @@
 import { API_ENDPOINT } from '@/configs/api';
 import { TAdminUserListParams } from '@/types/admin/user';
 import axiosInstance from '@/utils/axios';
+import { z } from 'zod';
+
+const userOptionsPageSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      name: z.string(),
+      email: z.string(),
+    }),
+  ),
+  totalPage: z.number().int().nonnegative(),
+});
+
+// shortcut: search loads all users, switch to server search when the user API supports it.
+export async function getAdminUserOptions() {
+  const fetchPage = async (page: number) => {
+    const response = await axiosInstance.get(API_ENDPOINT.USER.INDEX, {
+      params: { page, limit: 100 },
+    });
+    return userOptionsPageSchema.parse(response.data.data);
+  };
+  const first = await fetchPage(1);
+  const users = first.data;
+  for (let page = 2; page <= first.totalPage; page++) {
+    users.push(...(await fetchPage(page)).data);
+  }
+  return users;
+}
 
 export const getAdminUsers = async (params?: TAdminUserListParams) => {
   try {

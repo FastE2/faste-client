@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 interface TProps {
   blockRefCharacteristics: RefObject<HTMLDivElement | null>;
+  onCharacteristicChange?: (index: number, value: string) => void;
 }
 const ProductCharacteristics = memo(function ProductCharacteristics({
   blockRefCharacteristics,
+  onCharacteristicChange,
 }: TProps) {
   const { t } = useTranslation();
 
@@ -21,7 +23,10 @@ const ProductCharacteristics = memo(function ProductCharacteristics({
         {Array.from({ length: 8 }).map((_, index) => (
           <div key={index} className="p-2 flex flex-col gap-y-2">
             <Label>{t('sellercenter.products.create.characteristicLabel', { index: index + 1 })}</Label>
-            <Input placeholder={t('sellercenter.products.create.enterValue')} />
+            <Input
+              placeholder={t('sellercenter.products.create.enterValue')}
+              onChange={(e) => onCharacteristicChange?.(index, e.target.value)}
+            />
           </div>
         ))}
       </div>

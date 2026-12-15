@@ -32,7 +32,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { getDetailShopMe } from '@/services/shop.service';
+import { getDetailShopMe, registerSeller } from '@/services/shop.service';
+import { toastify } from '@/components/ToastNotification';
 import { useRouter } from 'next/navigation';
 import { ROUTE_CONFIG } from '@/configs/router';
 import { LoadingDialog } from '@/components/loading/LoadingDialog';
@@ -199,12 +200,42 @@ export default function RegisterSellerPage() {
     }
   };
 
-  const onSubmit = (values: RegisterShopFormType) => {
-    // console.log('Form Submit:', values);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const onSubmit = async (values: RegisterShopFormType) => {
+    setIsSubmitting(true);
+    try {
+      const res = await registerSeller({
+        name: values.name,
+        slug: values.slug,
+        logo: values.logo,
+        description: values.description,
+        addressShipId: Number(values.addressShipId),
+        businessType: values.businessType,
+        taxCode: values.taxCode,
+        paymentMethods: (values.paymentMethods || []).filter(Boolean) as string[],
+        deliveryTypeIds: (values.deliveryTypeIds || []).map(Number),
+      });
+
+      if (res.status === 'success') {
+        toastify.success('Thành công', 'Đăng ký mở gian hàng thành công!');
+        router.replace(ROUTE_CONFIG.SELLER.DASHBOARD);
+      } else {
+        toastify.error('Lỗi', res.message || 'Đăng ký gian hàng thất bại');
+      }
+    } catch (error: any) {
+      console.error(error);
+      toastify.error(
+        'Lỗi',
+        error?.response?.data?.message || 'Đăng ký gian hàng thất bại',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  if (isLoading) {
-    return <LoadingDialog isLoading  />;
+  if (isLoading || isSubmitting) {
+    return <LoadingDialog isLoading />;
   }
 
   return (

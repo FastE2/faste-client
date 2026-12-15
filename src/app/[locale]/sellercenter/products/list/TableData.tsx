@@ -33,11 +33,15 @@ interface TProps {
   page: number;
   limit: number;
   totalPage: number;
-  onDelete?: (id: string) => void;
+  onDelete?: (id: string | number) => void;
+  onUpdateStatus?: (
+    id: string | number,
+    status: 'PUBLISHED' | 'DRAFT',
+  ) => void;
 }
 
 export function TableData(props: TProps) {
-  const { data = [], onDelete } = props;
+  const { data = [], onDelete, onUpdateStatus } = props;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   // Xử lý chọn tất cả
@@ -228,6 +232,34 @@ export function TableData(props: TProps) {
                         </DropdownMenuItem>
 
                         <DropdownMenuSeparator />
+
+                        {onUpdateStatus && (
+                          <DropdownMenuItem
+                            className="flex items-center gap-2 cursor-pointer"
+                            onClick={() =>
+                              onUpdateStatus(
+                                item.id,
+                                item.status === 'PUBLISHED'
+                                  ? 'DRAFT'
+                                  : 'PUBLISHED',
+                              )
+                            }
+                          >
+                            <Icon
+                              icon={
+                                item.status === 'PUBLISHED'
+                                  ? 'lucide:eye-off'
+                                  : 'lucide:check-circle'
+                              }
+                              className="w-4 h-4 text-emerald-600"
+                            />
+                            <span>
+                              {item.status === 'PUBLISHED'
+                                ? 'Chuyển nháp'
+                                : 'Xuất bản'}
+                            </span>
+                          </DropdownMenuItem>
+                        )}
 
                         <DropdownMenuItem
                           className="flex items-center gap-2 text-red-600 focus:text-red-600 cursor-pointer"
