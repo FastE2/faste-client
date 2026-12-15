@@ -824,7 +824,7 @@ export const ProductPreviewPanel = memo(function ProductPreviewPanel({
 
       {/* Fullscreen Laptop / Mobile Preview Dialog */}
       <Dialog open={laptopModalOpen} onOpenChange={setLaptopModalOpen}>
-        <DialogContent className="max-w-5xl w-[95vw] max-h-[92vh] overflow-y-auto p-4 md:p-6">
+        <DialogContent className="w-[96vw] max-w-6xl sm:max-w-6xl max-h-[94vh] overflow-y-auto rounded-2xl p-4 md:p-6">
           <DialogHeader className="flex flex-row items-center justify-between gap-4 pr-6">
             <DialogTitle className="text-base flex items-center gap-2">
               {viewMode === 'laptop' ? (

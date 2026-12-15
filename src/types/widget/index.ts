@@ -19,6 +19,17 @@ export enum WidgetType {
   COLLECTIONS_VERTICAL = 'COLLECTIONS_VERTICAL',
 }
 
+export interface TitleWidgetViewConfig {
+  title: string;
+  subtitle?: string;
+  align?: 'left' | 'center' | 'right';
+  size?: 'sm' | 'md' | 'lg';
+  badgeText?: string;
+  showDivider?: boolean;
+  actionLabel?: string;
+  actionUrl?: string;
+}
+
 export interface Widget {
   id: string;
   type: WidgetType;
@@ -26,13 +37,19 @@ export interface Widget {
   icon: string;
   isVisible: boolean;
   widgetIndex: number;
-  viewConfig?: Record<string, any>;
+  viewConfig?: Record<string, any> | null;
 }
 
 export interface StoreConfig {
+  shopId?: number;
+  shopSlug?: string;
   storeName: string;
   storeAvatar: string;
+  storeBanner?: string;
   followers: number;
+  ratingStar?: number;
+  itemCount?: number;
+  theme?: string;
   widgets: Widget[];
 }
 

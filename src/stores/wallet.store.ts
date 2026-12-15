@@ -1,49 +1,44 @@
-// src/store/walletStore.ts
 import { create } from 'zustand';
-import { SuiClient } from '@mysten/sui/client';
-import type { WalletAccount } from '@mysten/wallet-standard';
 
-// Chain type
-export type NetworkType = 'sui:testnet' | 'sui:mainnet' | 'sui:devnet';
+export type WalletNamespace = 'eip155' | 'solana';
 
-// Zustand interface
 interface WalletState {
-  network: NetworkType;
-  account: WalletAccount | null;
+  address: string | null;
+  caipAddress: string | null;
+  namespace: WalletNamespace | null;
+  networkName: string | null;
   balance: string;
+  symbol: string;
+  isConnected: boolean;
 
-  setNetwork: (network: NetworkType) => void;
-  setAccount: (account: WalletAccount | null) => void;
-  setBalance: (balance: string) => void;
+  setWalletState: (partial: Partial<WalletState>) => void;
+  resetWallet: () => void;
 }
 
-// Client map
-const clients: Record<NetworkType, SuiClient> = {
-  'sui:testnet': new SuiClient({ url: 'https://fullnode.testnet.sui.io' }),
-  'sui:mainnet': new SuiClient({ url: 'https://fullnode.mainnet.sui.io' }),
-  'sui:devnet': new SuiClient({ url: 'https://fullnode.devnet.sui.io' }),
-};
-
-// Zustand store
-export const useWalletStore = create<WalletState>((set, get) => ({
-  network: 'sui:testnet',
-  account: null,
+const initialState = {
+  address: null,
+  caipAddress: null,
+  namespace: null,
+  networkName: null,
   balance: '0',
-
-  setNetwork: (network) => set({ network }),
-  setAccount: (account) => set({ account }),
-  setBalance: (balance) => set({ balance }),
-}));
-
-// Optional helper: fetch balance from Sui network
-export const fetchWalletBalance = async (
-  account: WalletAccount,
-  network: NetworkType,
-) => {
-  const client = clients[network];
-  const balance = await client.getBalance({
-    owner: account.address,
-    coinType: '0x2::sui::SUI',
-  });
-  return balance.totalBalance.toString();
+  symbol: 'ETH',
+  isConnected: false,
 };
+
+export const useWalletStore = create<WalletState>((set) => ({
+  ...initialState,
+  setWalletState: (partial) =>
+    set((state) => {
+      const hasChange = (Object.keys(partial) as Array<keyof WalletState>).some(
+        (key) => state[key] !== partial[key],
+      );
+      return hasChange ? { ...state, ...partial } : state;
+    }),
+  resetWallet: () =>
+    set((state) => {
+      const isAlreadyInitial = (
+        Object.keys(initialState) as Array<keyof typeof initialState>
+      ).every((key) => state[key] === initialState[key]);
+      return isAlreadyInitial ? state : initialState;
+    }),
+}));

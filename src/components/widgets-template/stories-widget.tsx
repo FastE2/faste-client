@@ -1,43 +1,59 @@
-import { Widget } from "@/types/widget"
-import { Plus } from "lucide-react"
+import { Plus } from 'lucide-react';
+import { getDefaultWidgetViewConfig } from '@/configs/widget-template';
+import { Widget } from '@/types/widget';
 
 interface StoriesWidgetProps {
-  widget: Widget
+  widget: Widget;
 }
 
+const RING_COLORS = [
+  'from-rose-500 to-orange-500',
+  'from-sky-500 to-cyan-500',
+  'from-emerald-500 to-teal-500',
+  'from-amber-500 to-rose-500',
+];
+
 export default function StoriesWidget({ widget }: StoriesWidgetProps) {
-  const stories = [
-    { title: "Sale 50%", color: "from-red-500 to-orange-500" },
-    { title: "Hàng mới", color: "from-blue-500 to-cyan-500" },
-    { title: "Review", color: "from-purple-500 to-pink-500" },
-    { title: "Tips", color: "from-green-500 to-emerald-500" },
-  ]
+  const defaults = getDefaultWidgetViewConfig(widget.type);
+  const cfg = { ...defaults, ...(widget.viewConfig ?? {}) };
+  const stories: Array<{ title: string }> = Array.isArray(cfg.items)
+    ? cfg.items
+    : defaults.items;
 
   return (
-    <div className="rounded-lg bg-white p-3 shadow-sm">
+    <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
       <div className="mb-3">
-        <h3 className="text-sm font-semibold text-gray-900">Bảng tin</h3>
+        <h3 className="text-sm font-bold text-foreground sm:text-base">
+          {cfg.title || 'Bảng tin'}
+        </h3>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-1">
-        <button className="flex-shrink-0 flex flex-col items-center gap-1.5">
-          <div className="h-16 w-16 rounded-full border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center">
-            <Plus className="h-6 w-6 text-gray-400" />
+        {cfg.showAddButton && (
+          <div className="flex shrink-0 flex-col items-center gap-1.5">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-border bg-muted/40">
+              <Plus className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <span className="text-xs text-muted-foreground">Thêm</span>
           </div>
-          <span className="text-xs text-gray-600">Thêm</span>
-        </button>
+        )}
         {stories.map((story, index) => (
-          <button key={index} className="flex-shrink-0 flex flex-col items-center gap-1.5">
+          <div
+            key={index}
+            className="flex shrink-0 flex-col items-center gap-1.5"
+          >
             <div
-              className={`h-16 w-16 rounded-full bg-gradient-to-br ${story.color} p-0.5 flex items-center justify-center`}
+              className={`flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br ${RING_COLORS[index % RING_COLORS.length]} p-0.5`}
             >
-              <div className="h-full w-full rounded-full bg-white flex items-center justify-center">
-                <span className="text-2xl">📸</span>
+              <div className="flex h-full w-full items-center justify-center rounded-full bg-card">
+                <span className="text-xl">📸</span>
               </div>
             </div>
-            <span className="text-xs text-gray-700 text-center leading-tight w-16 truncate">{story.title}</span>
-          </button>
+            <span className="w-16 truncate text-center text-xs font-medium leading-tight text-foreground">
+              {story.title}
+            </span>
+          </div>
         ))}
       </div>
-    </div>
-  )
+    </section>
+  );
 }

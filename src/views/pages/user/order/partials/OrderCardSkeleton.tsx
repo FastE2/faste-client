@@ -1,60 +1,47 @@
 'use client';
 
-const SkeletonBox = ({ className }: { className?: string }) => (
-  <div className={`animate-pulse bg-gray-200 rounded ${className}`} />
-);
+import { Skeleton } from '@/components/ui/skeleton';
 
 const OrderCardSkeleton = () => {
   return (
-    <div className="overflow-hidden border rounded-xl bg-card">
+    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
       {/* Header */}
-      <div className="px-4 sm:px-6 py-3 border-b flex items-center justify-between">
-        <div className="flex items-center gap-3 flex-1">
-          <SkeletonBox className="h-4 w-32" />
-          <SkeletonBox className="h-4 w-4" />
-          <SkeletonBox className="h-4 w-20" />
-          <SkeletonBox className="h-6 w-20 rounded-md" />
+      <div className="px-4 sm:px-5 py-3.5 border-b border-border/60 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 flex-1">
+          <Skeleton className="h-4 w-4 rounded" />
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-6 w-20 rounded-full" />
         </div>
-        <SkeletonBox className="h-4 w-24" />
+        <Skeleton className="h-5 w-24 rounded-full" />
       </div>
 
       {/* Product */}
-      <div className="px-4 sm:px-6 py-4">
+      <div className="px-4 sm:px-5 py-4">
         <div className="flex gap-4">
-          <SkeletonBox className="w-20 h-20 rounded-lg" />
-
+          <Skeleton className="w-20 h-20 rounded-xl shrink-0" />
           <div className="flex-1 space-y-2">
-            <SkeletonBox className="h-4 w-3/4" />
-            <SkeletonBox className="h-3 w-1/2" />
-            <SkeletonBox className="h-3 w-1/3" />
-
-            <div className="flex gap-2 mt-2">
-              <SkeletonBox className="h-3 w-16" />
-              <SkeletonBox className="h-4 w-20" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-3.5 w-1/3" />
+            <div className="flex items-center justify-between pt-1">
+              <Skeleton className="h-3.5 w-12" />
+              <Skeleton className="h-4 w-24" />
             </div>
           </div>
         </div>
       </div>
 
-      <div className="h-[1px] bg-border w-full" />
-
       {/* Footer */}
-      <div className="px-4 sm:px-6 py-4 border-t space-y-4">
-        <SkeletonBox className="h-3 w-40" />
-
-        <div className="flex justify-between items-center">
-          <div />
+      <div className="bg-muted/30 px-4 sm:px-5 py-3.5 border-t border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <Skeleton className="h-3.5 w-36" />
+        <div className="flex flex-col sm:items-end gap-2.5">
           <div className="flex items-center gap-2">
-            <SkeletonBox className="h-4 w-16" />
-            <SkeletonBox className="h-6 w-24" />
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-6 w-28" />
           </div>
-        </div>
-
-        {/* Buttons */}
-        <div className="flex gap-2 flex-wrap justify-end">
-          <SkeletonBox className="h-8 w-24 rounded-md" />
-          <SkeletonBox className="h-8 w-24 rounded-md" />
-          <SkeletonBox className="h-8 w-24 rounded-md" />
+          <div className="flex gap-2">
+            <Skeleton className="h-8 w-24 rounded-lg" />
+            <Skeleton className="h-8 w-24 rounded-lg" />
+          </div>
         </div>
       </div>
     </div>

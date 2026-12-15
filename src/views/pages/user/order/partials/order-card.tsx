@@ -1,51 +1,53 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import Image from 'next/image';
-import { Icon } from '@iconify/react';
-import { ChevronRight } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { ROUTE_CONFIG } from '@/configs/router';
-import { OrderStatus } from '@/enums';
 import { memo, useState } from 'react';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import dayjs from 'dayjs';
+import {
+  Store,
+  MessageCircle,
+  CreditCard,
+  Calendar,
+  ExternalLink,
+  Star,
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import AlertConfirm from '@/components/AlertConfirm';
+import { ROUTE_CONFIG } from '@/configs/router';
+import { OrderStatus } from '@/enums';
 import { cancelOrder } from '@/services/order.service';
 import { toastify } from '@/components/ToastNotification';
 import { useTranslation } from 'react-i18next';
 
-
 interface OrderCardProps {
-  // order: {
-  //   id: number;
-  //   shopName: string;
-  //   shopId: string;
-  //   productImage: string;
-  //   productName: string;
-  //   variant: string;
-  //   quantity: number;
-  //   originalPrice: number;
-  //   discountedPrice: number;
-  //   totalPrice: number;
-  //   status: string;
-  //   statusLabel: string;
-  //   statusNote?: string;
-  //   isFavorite: boolean;
-  // };
   order: any;
   handleProductRating: (id: number) => void;
   handleConfirnReceived: (id: number) => void;
+  onOrderUpdated?: () => void;
 }
+
+const formatPrice = (price: number) =>
+  new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    minimumFractionDigits: 0,
+  }).format(price || 0);
 
 const OrderCard = memo(function OrderCard({
   order,
   handleProductRating,
   handleConfirnReceived,
+  onOrderUpdated,
 }: OrderCardProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -53,64 +55,53 @@ const OrderCard = memo(function OrderCard({
   const [openCancel, setOpenCancel] = useState(false);
   const [cancelOrderId, setCancelOrderId] = useState<string | null>(null);
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-      minimumFractionDigits: 0,
-    }).format(price);
-  };
-
-  const getOrderStatusMeta = (status: OrderStatus) => {
-    return (
-      ORDER_STATUS_META[status] ?? {
-        label: t('order.status.unknown'),
-        color: 'text-gray-600',
-      }
-    );
-  };
-
   const ORDER_STATUS_META: Record<
     OrderStatus,
-    { label: string; color: string }
+    { label: string; className: string }
   > = {
     [OrderStatus.PENDING_CONFIRMATION]: {
       label: t('order.status.pendingConfirmation'),
-      color: 'text-gray-600',
+      className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
     },
     [OrderStatus.PROCESSING]: {
       label: t('order.status.processing'),
-      color: 'text-sky-600',
+      className: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
     },
     [OrderStatus.PENDING_PAYMENT]: {
       label: t('order.status.pendingPayment'),
-      color: 'text-yellow-600',
+      className: 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400',
     },
     [OrderStatus.PENDING_PICKUP]: {
       label: t('order.status.pendingPickup'),
-      color: 'text-blue-600',
+      className: 'bg-blue-500/15 text-blue-700 dark:text-blue-400',
     },
     [OrderStatus.PENDING_DELIVERY]: {
       label: t('order.status.pendingDelivery'),
-      color: 'text-indigo-600',
+      className: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-400',
     },
     [OrderStatus.DELIVERED]: {
       label: t('order.status.delivered'),
-      color: 'text-green-600',
+      className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
     },
     [OrderStatus.RECEIVED]: {
       label: t('order.status.delivered'),
-      color: 'text-green-600',
+      className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
     },
     [OrderStatus.RETURNED]: {
       label: t('order.status.returned'),
-      color: 'text-rose-600',
+      className: 'bg-orange-500/15 text-orange-700 dark:text-orange-400',
     },
     [OrderStatus.CANCELLED]: {
       label: t('order.status.cancelled'),
-      color: 'text-orange-600',
+      className: 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
     },
   };
+
+  const getOrderStatusMeta = (status: OrderStatus) =>
+    ORDER_STATUS_META[status] ?? {
+      label: t('order.status.unknown'),
+      className: 'bg-muted text-muted-foreground',
+    };
 
   const handleNavigate = (path: string) => {
     router.push(path);
@@ -120,20 +111,31 @@ const OrderCard = memo(function OrderCard({
     setCancelOrderId(id);
     setOpenCancel(true);
   };
+
   const handleCancelOrder = async () => {
     if (!cancelOrderId) return;
     try {
       await cancelOrder(Number(cancelOrderId));
-      toastify.success(t('order.status.updateSuccess'), t('order.status.updateSuccessDesc')); // I should probably simplify toastify calls or add keys
-    } catch (error) {
-      toastify.error(t('order.status.updateError'), t('order.status.updateErrorDesc'));
+      toastify.success(
+        t('order.status.updateSuccess'),
+        t('order.status.updateSuccessDesc'),
+      );
+      onOrderUpdated?.();
+    } catch {
+      toastify.error(
+        t('order.status.updateError'),
+        t('order.status.updateErrorDesc'),
+      );
+    } finally {
+      setOpenCancel(false);
+      setCancelOrderId(null);
     }
-    setOpenCancel(false);
-    setCancelOrderId(null);
   };
 
+  const primaryOrder = order.orders[0];
+
   return (
-    <div className="overflow-hidden border rounded-xl transition-shadow bg-card">
+    <article className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs transition-shadow hover:shadow-sm">
       <AlertConfirm
         open={openCancel}
         onClose={() => setOpenCancel(false)}
@@ -141,363 +143,326 @@ const OrderCard = memo(function OrderCard({
         title={t('order.cancelConfirmTitle')}
         description={t('order.cancelConfirmDescription')}
       />
-      {/* Shop Header */}
-      {order.orders.map((od: any) => {
-        let attributeKeys: string[] = [];
-        if (od.items[0].skuAttributes) {
-          attributeKeys = Object.keys(od.items[0].skuAttributes);
-        }
+
+      {/* Orders in group */}
+      {order.orders.map((od: any, odIdx: number) => {
+        const statusMeta = getOrderStatusMeta(od.status);
+        const items = Array.isArray(od.items) ? od.items : [];
+
         return (
-          <div key={order.transactionId + od.id}>
-            <div className="px-4 sm:px-6 py-3 border-b border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3 flex-1 min-w-0">
-                <span className="font-semibold text-foreground text-sm sm:text-base">
-                  {od.Shop.name}
+          <div
+            key={`${order.transactionId}-${od.id}`}
+            className={odIdx > 0 ? 'border-t border-border/70' : ''}
+          >
+            {/* Shop & Status Header */}
+            <div className="px-4 sm:px-5 py-3 border-b border-border/60 bg-muted/20 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Store className="h-4 w-4 text-primary shrink-0" />
+                  <span className="font-semibold text-sm text-foreground truncate max-w-[200px]">
+                    {od.Shop?.name || `Shop #${od.shopId}`}
+                  </span>
+                </div>
+
+                {od.Shop?.slug && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-6 rounded-full px-2.5 text-[11px] cursor-pointer"
+                    onClick={() =>
+                      handleNavigate(`${ROUTE_CONFIG.SHOP}/${od.Shop.slug}`)
+                    }
+                  >
+                    {t('order.viewShop')}
+                  </Button>
+                )}
+
+                <span className="text-xs font-mono text-muted-foreground">
+                  #{od.id}
                 </span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                <div className="text-sm text-gray-400 flex items-center gap-1 cursor-pointer">
-                  <Icon icon={'entypo:chat'} />
-                  <span>{t('order.chatNow')}</span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-2 text-xs border border-border text-foreground hover:bg-muted cursor-pointer"
-                  onClick={() =>
-                    handleNavigate(`${ROUTE_CONFIG.SHOP}/${od.Shop.slug}`)
-                  }
+
+                {od.createdAt && (
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Calendar className="h-3 w-3" />
+                    {dayjs(od.createdAt).format('DD/MM/YYYY HH:mm')}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {od.paymentMethod && (
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] font-medium gap-1 px-2 py-0.5"
+                  >
+                    <CreditCard className="h-3 w-3" />
+                    {od.paymentMethod}
+                  </Badge>
+                )}
+                <Badge
+                  variant="secondary"
+                  className={`text-xs font-semibold ${statusMeta.className}`}
                 >
-                  <Icon icon={'bx:store'} />
-                  <span>{t('order.viewShop')}</span>
-                </Button>
-              </div>
-              <div className={`text-left sm:text-right text-xs sm:text-sm font-semibold whitespace-nowrap ${getOrderStatusMeta(od.status).color}`}>
-                {getOrderStatusMeta(od.status).label}
+                  {statusMeta.label}
+                </Badge>
               </div>
             </div>
 
-            {/* Product Section */}
-            <div className="px-4 sm:px-6 py-4">
-              <div className="flex gap-4">
-                {/* Product Image */}
-                <div className="flex-shrink-0">
-                  <Image
-                    width={80}
-                    height={80}
-                    src={od.items[0].image || '/placeholder.svg'}
-                    alt={od.items[0].productName}
-                    className="w-20 h-20 object-cover rounded-lg bg-muted"
-                  />
-                </div>
+            {/* Items List */}
+            <div className="divide-y divide-border/50 px-4 sm:px-5">
+              {items.map((item: any, itemIdx: number) => {
+                const attrs =
+                  item.skuAttributes && typeof item.skuAttributes === 'object'
+                    ? Object.entries(item.skuAttributes)
+                    : [];
+                const lineTotal =
+                  Number(item.skuPrice ?? 0) * Number(item.quantity ?? 1);
 
-                {/* Product Details */}
-                <div className="flex-1 min-w-0 space-y-1">
-                  <h3 className="font-medium text-foreground line-clamp-2 text-sm">
-                    {od.items[0].productName}
-                  </h3>
-                  {attributeKeys.map((key, idx) => (
-                    <p
-                      key={key + idx + od.id}
-                      className="text-xs text-muted-foreground mt-1"
-                    >
-                      {key}: {od.items[0].skuAttributes[key]}
-                    </p>
-                  ))}
-                  <p className="text-xs text-muted-foreground">
-                    X{od.items[0].quantity}
-                  </p>
+                return (
+                  <div
+                    key={item.id ?? `${od.id}-${itemIdx}`}
+                    className="flex items-start gap-3.5 py-4 cursor-pointer group"
+                    onClick={() =>
+                      handleNavigate(
+                        `${ROUTE_CONFIG.USER.ORDER.ORDER_LIST}/${od.id}`,
+                      )
+                    }
+                  >
+                    <div className="relative h-20 w-20 shrink-0 rounded-xl border border-border/60 bg-muted overflow-hidden">
+                      <Image
+                        fill
+                        sizes="80px"
+                        src={item.image || '/placeholder.svg'}
+                        alt={item.productName || 'Sản phẩm'}
+                        className="object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
 
-                  {/* Pricing */}
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className="text-xs text-muted-foreground line-through">
-                      {formatPrice(od.items[0].skuPrice * od.items[0].quantity)}
-                    </span>
-                    <span className="text-sm sm:text-base font-bold text-orange-600">
-                      {formatPrice(od.Payment.amount)}
-                    </span>
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <h3 className="font-medium text-sm text-foreground line-clamp-2 group-hover:text-primary transition-colors">
+                        {item.productName}
+                      </h3>
+
+                      {attrs.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {attrs.map(([k, v]) => (
+                            <span
+                              key={k}
+                              className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                            >
+                              {k}: {String(v)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
+                        <span className="text-xs text-muted-foreground">
+                          Số lượng: <b className="text-foreground">x{item.quantity}</b>
+                        </span>
+                        <span className="text-sm font-semibold text-foreground tabular-nums">
+                          {formatPrice(lineTotal)}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                );
+              })}
             </div>
-            <div className="h-[1px] bg-border w-full"></div>
           </div>
         );
       })}
 
-      {/* Footer with Total and Actions */}
-      <div className="bg-card px-4 sm:px-6 py-4 border-t border-border">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="text-xs text-gray-500">
-            {order.orders[0].status === OrderStatus.RECEIVED &&
-              !order.orders[0].isReviewed && (
-                <>
-                  <span>{t('order.reviewBefore')}</span>{' '}
+      {/* Footer: Total & Actions */}
+      <div className="bg-muted/30 px-4 sm:px-5 py-4 border-t border-border/60">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          {/* Review Deadline Hint */}
+          <div className="text-xs text-muted-foreground">
+            {primaryOrder.status === OrderStatus.RECEIVED &&
+              !primaryOrder.isReviewed && (
+                <div className="flex flex-wrap items-center gap-1">
+                  <span>{t('order.reviewBefore')}</span>
                   <Tooltip>
-                    <TooltipTrigger className="text-xs text-gray-500 underline cursor-pointer">
-                      {order.orders[0].status === OrderStatus.RECEIVED &&
-                        `${dayjs(order.orders[0].updatedAt).add(30, 'day').format('DD-MM-YYYY')}`}
+                    <TooltipTrigger className="font-medium text-foreground underline cursor-pointer">
+                      {dayjs(primaryOrder.updatedAt)
+                        .add(30, 'day')
+                        .format('DD-MM-YYYY')}
                     </TooltipTrigger>
-                    <TooltipContent
-                      side="bottom"
-                      className="bg-neutral-200 [&_svg]:bg-neutral-200 [&_svg]:fill-neutral-200 text-neutral-950"
-                    >
-                      <p className="max-w-[200px]">
+                    <TooltipContent side="bottom">
+                      <p className="max-w-[220px] text-xs">
                         {t('order.reviewPenaltyNote', {
-                          date: dayjs(order.orders[0].updatedAt)
+                          date: dayjs(primaryOrder.updatedAt)
                             .add(30, 'day')
                             .format('DD-MM-YYYY'),
                         })}
                       </p>
                     </TooltipContent>
                   </Tooltip>
-                </>
+                </div>
               )}
           </div>
-          <div className="space-y-4">
-            <div className="text-right flex justify-end items-center gap-x-2">
-              <p className="text-xs text-muted-foreground">{t('order.totalAmountLabel')}</p>
-              <p className="text-lg sm:text-xl font-bold text-orange-600">
+
+          <div className="flex flex-col sm:items-end gap-3">
+            {/* Total Amount */}
+            <div className="flex items-baseline justify-end gap-2">
+              <span className="text-xs text-muted-foreground">
+                {t('order.totalAmountLabel')}
+              </span>
+              <span className="text-lg sm:text-xl font-bold text-rose-600 dark:text-rose-500 tabular-nums">
                 {formatPrice(order.totalAmount)}
-              </p>
+              </span>
             </div>
-            <div className="flex items-center justify-between sm:justify-end gap-4">
-              {/* Action Buttons */}
-              <div className="flex gap-2 flex-wrap justify-end">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto cursor-pointer"
-                  onClick={() => handleNavigate(`${ROUTE_CONFIG.USER.ORDER.ORDER_LIST}/${order.orders[0].id}`)}
-                >
-                  {t('order.viewDetails', 'Xem chi tiết')}
-                </Button>
-                {/* ===== CHỜ THANH TOÁN (Không phải COD) ===== */}
-                {order.paymentStatus === 'PENDING' &&
-                  order.orders[0].paymentMethod !== 'COD' &&
-                  order.orders[0].status === OrderStatus.PENDING_PAYMENT && (
-                    <>
-                      <Button
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 h-auto cursor-pointer"
-                        onClick={() =>
-                          handleNavigate(
-                            `${ROUTE_CONFIG.PAYMENT}/${order.transactionId}`,
-                          )
-                        }
-                      >
-                        {t('order.payNow')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto cursor-pointer"
-                      >
-                        {t('order.contactSeller')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto cursor-pointer"
-                        onClick={() => openCancelConfirm(order.orders[0].id)}
-                      >
-                        {t('order.cancelOrder')}
-                      </Button>
-                    </>
-                  )}
 
-                {/* ===== CHỜ THANH TOÁN (COD) ===== */}
-                {order.paymentStatus === 'PENDING' &&
-                  order.orders[0].paymentMethod === 'COD' &&
-                  order.orders[0].status === OrderStatus.PENDING_PAYMENT && (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-background text-foreground border-border hover:bg-muted px-3 py-2 h-auto cursor-pointer"
-                      >
-                        Liên Hệ Người Bán
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-background text-foreground border-border hover:bg-muted px-3 py-2 h-auto cursor-pointer"
-                        onClick={() => openCancelConfirm(order.orders[0].id)}
-                      >
-                        Hủy Đơn Hàng
-                      </Button>
-                    </>
-                  )}
+            {/* Action Buttons */}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 rounded-lg text-xs cursor-pointer"
+                onClick={() =>
+                  handleNavigate(
+                    `${ROUTE_CONFIG.USER.ORDER.ORDER_LIST}/${primaryOrder.id}`,
+                  )
+                }
+              >
+                <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                {t('order.viewDetails', 'Xem chi tiết')}
+              </Button>
 
-                {/* ===== CHỜ XÁC NHẬN ĐƠN HÀNG ===== */}
-                {(order.orders[0].status === OrderStatus.PENDING_CONFIRMATION ||
-                  order.orders[0].status === OrderStatus.PROCESSING) && (
+              {/* CHỜ THANH TOÁN (Online) */}
+              {order.paymentStatus === 'PENDING' &&
+                primaryOrder.paymentMethod !== 'COD' &&
+                primaryOrder.status === OrderStatus.PENDING_PAYMENT && (
                   <>
                     <Button
-                      variant="outline"
+                      type="button"
                       size="sm"
-                      className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto cursor-pointer"
+                      className="h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs cursor-pointer"
+                      onClick={() =>
+                        handleNavigate(
+                          `${ROUTE_CONFIG.PAYMENT}/${order.transactionId}`,
+                        )
+                      }
                     >
-                      {t('order.contactSeller')}
+                      {t('order.payNow')}
                     </Button>
                     <Button
+                      type="button"
                       variant="outline"
                       size="sm"
-                      className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto cursor-pointer"
-                      onClick={() => openCancelConfirm(order.orders[0].id)}
+                      className="h-8 rounded-lg text-xs text-rose-600 hover:text-rose-700 cursor-pointer"
+                      onClick={() => openCancelConfirm(primaryOrder.id)}
                     >
+                      <XCircle className="mr-1.5 h-3.5 w-3.5" />
                       {t('order.cancelOrder')}
                     </Button>
                   </>
                 )}
 
-                {/* ===== ĐANG GIAO ===== */}
-                {order.orders[0].status === OrderStatus.PENDING_DELIVERY && (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto cursor-pointer"
-                    >
-                      {t('order.trackOrder')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto cursor-pointer"
-                    >
-                      {t('order.contactSeller')}
-                    </Button>
-                  </>
-                )}
+              {/* CHỜ THANH TOÁN (COD) / CHỜ XÁC NHẬN */}
+              {((order.paymentStatus === 'PENDING' &&
+                primaryOrder.paymentMethod === 'COD' &&
+                primaryOrder.status === OrderStatus.PENDING_PAYMENT) ||
+                primaryOrder.status === OrderStatus.PENDING_CONFIRMATION ||
+                primaryOrder.status === OrderStatus.PROCESSING) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 rounded-lg text-xs text-rose-600 hover:text-rose-700 cursor-pointer"
+                  onClick={() => openCancelConfirm(primaryOrder.id)}
+                >
+                  <XCircle className="mr-1.5 h-3.5 w-3.5" />
+                  {t('order.cancelOrder')}
+                </Button>
+              )}
 
-                {/* ===== ĐÃ GIAO ===== */}
-                {order.orders[0].status === OrderStatus.DELIVERED && (
-                  <>
-                    <Button
-                      size="sm"
-                      className="text-xs sm:text-sm font-normal bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 h-auto cursor-pointer"
-                      onClick={() =>
-                        handleConfirnReceived(
-                          order?.orders[0]?.items[0].orderId,
-                        )
-                      }
-                    >
-                      {t('order.received')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto"
-                    >
-                      {t('order.contactSeller')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto"
-                    >
-                      {t('order.returnRequest')}
-                    </Button>
-                  </>
-                )}
+              {/* ĐANG GIAO */}
+              {primaryOrder.status === OrderStatus.PENDING_DELIVERY && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 rounded-lg text-xs cursor-pointer"
+                  onClick={() =>
+                    handleNavigate(
+                      `${ROUTE_CONFIG.USER.ORDER.ORDER_LIST}/${primaryOrder.id}`,
+                    )
+                  }
+                >
+                  {t('order.trackOrder')}
+                </Button>
+              )}
 
-                {/* ===== XÁC NHẬN ĐÃ NHẬN ===== */}
-                {order.orders[0].status === OrderStatus.RECEIVED &&
-                  !order.orders[0].isReviewed && (
-                    <>
-                      <Button
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 h-auto cursor-pointer"
-                        onClick={() =>
-                          handleProductRating(
-                            order?.orders[0]?.items[0].orderId,
-                          )
-                        }
-                      >
-                        {t('order.rate')}
-                      </Button>
+              {/* ĐÃ GIAO */}
+              {primaryOrder.status === OrderStatus.DELIVERED && (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs cursor-pointer"
+                  onClick={() =>
+                    handleConfirnReceived(
+                      primaryOrder?.items?.[0]?.orderId ?? primaryOrder.id,
+                    )
+                  }
+                >
+                  <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                  {t('order.received')}
+                </Button>
+              )}
 
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto"
-                      >
-                        {t('order.contactSeller')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto"
-                      >
-                        {t('order.buyAgain')}
-                      </Button>
-                    </>
-                  )}
-
-                {/* ===== HỦY ĐƠN ===== */}
-                {order.orders[0].status === OrderStatus.CANCELLED && (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-xs sm:text-sm font-normal bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 h-auto cursor-pointer"
-                    >
-                      {t('order.buyAgain')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto"
-                    >
-                      {t('order.contactSeller')}
-                    </Button>
-                  </>
-                )}
-
-                {/* ===== TRẢ HÀNG ===== */}
-                {order.orders[0].status === OrderStatus.RETURNED && (
+              {/* ĐÃ NHẬN — CHƯA ĐÁNH GIÁ */}
+              {primaryOrder.status === OrderStatus.RECEIVED &&
+                !primaryOrder.isReviewed && (
                   <Button
-                    variant="outline"
+                    type="button"
                     size="sm"
-                    className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto cursor-pointer"
+                    className="h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs cursor-pointer"
+                    onClick={() =>
+                      handleProductRating(
+                        primaryOrder?.items?.[0]?.orderId ?? primaryOrder.id,
+                      )
+                    }
                   >
-                    {t('order.buyAgain')}
+                    <Star className="mr-1.5 h-3.5 w-3.5" />
+                    {t('order.rate')}
                   </Button>
                 )}
 
-                {/* ==== Đã đánh giá ==== */}
-                {order.orders[0].status === OrderStatus.RECEIVED &&
-                  order.orders[0].isReviewed && (
-                    <>
-                      <Button
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 h-auto cursor-pointer"
-                        onClick={() => {}}
-                      >
-                        {t('order.buyAgain')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-white text-gray-700 border-gray-300 hover:bg-gray-50 px-3 py-2 h-auto"
-                      >
-                        {t('order.contactSeller')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs sm:text-sm font-normal bg-background text-foreground border-border hover:bg-muted px-3 py-2 h-auto"
-                      >
-                        {t('order.viewReview')}
-                      </Button>
-                    </>
-                  )}
-              </div>
+              {/* ĐÃ HỦY / HOÀN TRẢ / ĐÃ ĐÁNH GIÁ */}
+              {(primaryOrder.status === OrderStatus.CANCELLED ||
+                primaryOrder.status === OrderStatus.RETURNED ||
+                (primaryOrder.status === OrderStatus.RECEIVED &&
+                  primaryOrder.isReviewed)) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 rounded-lg text-xs cursor-pointer"
+                  onClick={() => handleNavigate('/product')}
+                >
+                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                  {t('order.buyAgain')}
+                </Button>
+              )}
+
+              {/* Chat Seller */}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 rounded-lg text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <MessageCircle className="mr-1.5 h-3.5 w-3.5" />
+                {t('order.contactSeller')}
+              </Button>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 });
 

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ROUTE_CONFIG } from '@/configs/router';
 import { useAuth } from '@/hooks';
 import { createUrlQuery } from '@/utils/create-query-url';
-import { UserRound, Package, HelpCircle, LogOut } from 'lucide-react';
+import { UserRound, Package, TicketPercent, HelpCircle, LogOut } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -79,6 +79,14 @@ const UserDropdownMenu = () => {
             >
               <Package className="h-3.5 w-3.5 text-muted-foreground" />
               {t('userMenu.myOrders')}
+            </Link>
+            <Link
+              href={ROUTE_CONFIG.USER.VOUCHER_WALLET}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium hover:bg-muted transition-colors"
+              prefetch={false}
+            >
+              <TicketPercent className="h-3.5 w-3.5 text-muted-foreground" />
+              {t('userMenu.voucherWallet')}
             </Link>
             <Link
               href="/contact"

@@ -1,54 +1,74 @@
-import { Widget } from '@/types/widget';
+import { getDefaultWidgetViewConfig } from '@/configs/widget-template';
+import { cn } from '@/lib/utils';
+import { Widget, WidgetType } from '@/types/widget';
 
 interface CollectionsWidgetProps {
   widget: Widget;
 }
 
+const GRADIENTS = [
+  'from-rose-600 to-orange-500',
+  'from-zinc-900 to-zinc-700',
+  'from-emerald-600 to-teal-500',
+  'from-sky-600 to-indigo-600',
+];
+
 export default function CollectionsWidget({ widget }: CollectionsWidgetProps) {
-  const collections = [
-    {
-      name: 'Bộ sưu tập mùa hè',
-      count: 45,
-      color: 'from-yellow-400 to-orange-500',
-    },
-    {
-      name: 'Công nghệ mới nhất',
-      count: 32,
-      color: 'from-blue-500 to-purple-600',
-    },
-    { name: 'Phụ kiện hot', count: 28, color: 'from-pink-500 to-red-500' },
-  ];
+  const defaults = getDefaultWidgetViewConfig(widget.type);
+  const cfg = { ...defaults, ...(widget.viewConfig ?? {}) };
+  const items: Array<{ name: string; count: number }> = Array.isArray(cfg.items)
+    ? cfg.items
+    : defaults.items;
+  const isCarousel = widget.type === WidgetType.COLLECTIONS_CAROUSEL;
 
   return (
-    <div className="rounded-lg bg-white p-3 shadow-sm">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-900">Bộ sưu tập</h3>
-        <button className="text-xs font-medium text-blue-500">
-          Xem tất cả
-        </button>
+    <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-foreground sm:text-base">
+          {cfg.title || 'Bộ sưu tập'}
+        </h3>
+        {cfg.showViewAll !== false && (
+          <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+            Xem tất cả
+          </span>
+        )}
       </div>
-      <div className="space-y-2">
-        {collections.map((collection, index) => (
-          <div key={index} className="relative rounded-lg overflow-hidden h-24">
+
+      <div
+        className={cn(
+          isCarousel ? 'flex gap-3 overflow-x-auto pb-1' : 'space-y-2.5',
+        )}
+      >
+        {items.map((collection, index) => (
+          <div
+            key={index}
+            className={cn(
+              'relative h-24 overflow-hidden rounded-xl',
+              isCarousel && 'w-64 shrink-0',
+            )}
+          >
             <div
-              className={`absolute inset-0 bg-gradient-to-r ${collection.color} opacity-90`}
+              className={cn(
+                'absolute inset-0 bg-gradient-to-r opacity-95',
+                GRADIENTS[index % GRADIENTS.length],
+              )}
             />
-            <div className="relative h-full flex items-center justify-between p-3">
-              <div>
-                <h4 className="text-sm font-bold text-white">
+            <div className="relative flex h-full items-center justify-between p-4">
+              <div className="min-w-0">
+                <h4 className="truncate text-sm font-bold text-white">
                   {collection.name}
                 </h4>
-                <p className="text-xs text-white/90 mt-1">
+                <p className="mt-1 text-xs text-white/85 tabular-nums">
                   {collection.count} sản phẩm
                 </p>
               </div>
-              <button className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-gray-900">
+              <span className="shrink-0 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-zinc-900">
                 Xem ngay
-              </button>
+              </span>
             </div>
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

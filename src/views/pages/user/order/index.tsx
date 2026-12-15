@@ -1,19 +1,21 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
-import { Search } from 'lucide-react';
-import OrderCard from './partials/order-card';
-import { getAllOrdersByUser, updateOrderStatus } from '@/services/order.service';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { RefreshCw, Search, ShoppingBag, X } from 'lucide-react';
+import {
+  getAllOrdersByUser,
+  updateOrderStatus,
+} from '@/services/order.service';
 import { PaymentMethods } from '@/enums';
 
 import ProductRatingForm from './partials/ProductRatingForm';
 import OrderList from './partials/OrderList';
 import AlertConfirm from '@/components/AlertConfirm';
-import { LoadingDialog } from '@/components/loading/LoadingDialog';
 import { toastify } from '@/components/ToastNotification';
 import { LoadingSpinner } from '@/components/loading/LoadingSpinner';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +51,49 @@ type OrderDataType = {
   [key: string]: any;
 };
 
+function groupOrdersForUI(orders: OrderDataType[]) {
+  const groups = orders.reduce(
+    (acc, order) => {
+      const transactionId = order.Payment?.transactionId;
+      const isPending = order.status === 'PENDING_PAYMENT';
+      const paymentStatus = order.Payment?.status;
+      const paymentMethod = order.paymentMethod !== 'COD';
+
+      if (
+        transactionId &&
+        isPending &&
+        paymentStatus === 'PENDING' &&
+        paymentMethod
+      ) {
+        if (!acc[`tx-${transactionId}`]) {
+          acc[`tx-${transactionId}`] = {
+            transactionId,
+            paymentStatus,
+            orders: [],
+            totalAmount: 0,
+            createdAt: order.Payment.createdAt,
+          };
+        }
+        acc[`tx-${transactionId}`].orders.push(order);
+        acc[`tx-${transactionId}`].totalAmount += order.Payment.amount || 0;
+      } else {
+        acc[`order-${order.id}`] = {
+          transactionId: null,
+          paymentStatus,
+          orders: [order],
+          totalAmount: order.Payment?.amount || 0,
+          createdAt: order.Payment?.createdAt,
+        };
+      }
+
+      return acc;
+    },
+    {} as Record<string, any>,
+  );
+
+  return Object.values(groups);
+}
+
 export default function OrdersPage() {
   const { t } = useTranslation();
   const searchParams = useSearchParams();
@@ -59,7 +104,7 @@ export default function OrdersPage() {
 
   const tabs: { value: OrderStatus | ''; label: string }[] = [
     { value: '', label: t('order.tabs.all') },
-
+    { value: 'PENDING_PAYMENT', label: 'Chờ thanh toán' },
     { value: 'PENDING_CONFIRMATION', label: t('order.tabs.pending') },
     { value: 'PENDING_DELIVERY', label: t('order.tabs.shipping') },
     { value: 'DELIVERED', label: t('order.tabs.receive') },
@@ -69,122 +114,13 @@ export default function OrdersPage() {
   ];
 
   const [activeTab, setActiveTab] = useState<OrderStatus | ''>('');
-  const [orders, setOrders] = useState<OrderDataType[] | null>(null);
+  const [orders, setOrders] = useState<any[] | null>(null);
   const [isOpenForm, setIsOpenForm] = useState<boolean>(false);
   const [isOpenAlertConfirm, setIsOpenAlertConfirm] = useState<boolean>(false);
   const [selectOrder, setSelectOrder] = useState<number | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // const filteredOrders = orders.filter((order) => {
-  //   const matchesSearch =
-  //     order.shop.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-  //     order.items[0].productName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-  //     order.id.toString().includes(searchQuery);
-  //   if (activeTab === 'all') return matchesSearch;
-  //   return matchesSearch && order.status === activeTab;
-  // });
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'cancelled':
-        return 'text-orange-600';
-      case 'completed':
-        return 'text-gray-600';
-      case 'shipping':
-        return 'text-gray-600';
-      case 'pending':
-        return 'text-gray-600';
-      default:
-        return 'text-gray-600';
-    }
-  };
-
-  function groupOrdersForUI(orders: OrderDataType[]) {
-    const groups = orders.reduce(
-      (acc, order) => {
-        const transactionId = order.Payment?.transactionId;
-        const isPending = order.status === 'PENDING_PAYMENT';
-        const paymentStatus = order.Payment?.status;
-        const paymentMethod = order.paymentMethod !== 'COD';
-
-        if (
-          transactionId &&
-          isPending &&
-          paymentStatus === 'PENDING' &&
-          paymentMethod
-        ) {
-          if (!acc[`tx-${transactionId}`]) {
-            acc[`tx-${transactionId}`] = {
-              transactionId,
-              paymentStatus,
-              orders: [],
-              totalAmount: 0,
-              createdAt: order.Payment.createdAt,
-            };
-          }
-          acc[`tx-${transactionId}`].orders.push(order);
-          acc[`tx-${transactionId}`].totalAmount += order.Payment.amount || 0;
-        } else {
-          acc[`order-${order.id}`] = {
-            transactionId: null,
-            paymentStatus,
-            orders: [order],
-            totalAmount: order.Payment?.amount || 0,
-            createdAt: order.Payment?.createdAt,
-          };
-        }
-
-        return acc;
-      },
-      {} as Record<string, any>,
-    );
-
-    return Object.values(groups);
-  }
-
-  // ** Handle function
-  const handleProductRating = useCallback((id: number) => {
-    setSelectOrder(id);
-    setIsOpenForm(true);
-  }, []);
-  const handleConfirnReceived = useCallback((id: number) => {
-    setSelectOrder(id);
-    setIsOpenAlertConfirm(true);
-  }, []);
-  const handleSubmitReceived = useCallback(async () => {
-    setIsLoading(true);
-    const res = await updateOrderStatus(Number(selectOrder), {
-      status: 'RECEIVED',
-    });
-    if (res.status === 'success') {
-      // setOrderData({ ...orderData, status: pendingStatus });
-      toastify.success(t('order.updateSuccess'));
-      // setOpenStatusDialog(false);
-      fetchDataOrders();
-    } else {
-      toastify.error(t('order.updateFailed'));
-    }
-    setIsLoading(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectOrder]);
-  const handleColseForm = useCallback(() => {
-    setSelectOrder(null);
-    setIsOpenForm(false);
-  }, []);
-  const handleColseAlertConfirm = useCallback(() => {
-    setSelectOrder(null);
-    setIsOpenAlertConfirm(false);
-  }, []);
-
-  const handleSelectOrder = useCallback((id: number) => {
-    setSelectOrder(id);
-  }, []);
-
-  const handleChangeTab = (value: string) => {
-    setActiveTab(value as OrderStatus | '');
-  };
-
-  const fetchDataOrders = async () => {
+  const fetchDataOrders = useCallback(async () => {
     setIsLoading(true);
     try {
       const res = await getAllOrdersByUser({
@@ -192,83 +128,174 @@ export default function OrdersPage() {
         limit,
         status: activeTab || undefined,
       });
-      setOrders(groupOrdersForUI(res.data.data) as any);
-      setTotalItem(res.data.totalItem || 0);
+      setOrders(groupOrdersForUI(res?.data?.data || []));
+      setTotalItem(res?.data?.totalItem || 0);
     } catch (error) {
-      // console.log(error);
+      console.error(error);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeTab, page, limit]);
 
   useEffect(() => {
     fetchDataOrders();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, page, limit]);
+  }, [fetchDataOrders]);
 
+  const filteredOrders = useMemo(() => {
+    if (!orders) return null;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return orders;
+
+    return orders.filter((group: any) =>
+      group.orders.some((od: any) => {
+        const matchId = String(od.id).includes(q);
+        const matchShop = od.Shop?.name?.toLowerCase().includes(q);
+        const matchProduct = od.items?.some((item: any) =>
+          item.productName?.toLowerCase().includes(q),
+        );
+        return matchId || matchShop || matchProduct;
+      }),
+    );
+  }, [orders, searchQuery]);
+
+  const handleProductRating = useCallback((id: number) => {
+    setSelectOrder(id);
+    setIsOpenForm(true);
+  }, []);
+
+  const handleConfirnReceived = useCallback((id: number) => {
+    setSelectOrder(id);
+    setIsOpenAlertConfirm(true);
+  }, []);
+
+  const handleSubmitReceived = useCallback(async () => {
+    setIsLoading(true);
+    const res = await updateOrderStatus(Number(selectOrder), {
+      status: 'RECEIVED',
+    });
+    if (res.status === 'success') {
+      toastify.success(t('order.updateSuccess'));
+      fetchDataOrders();
+    } else {
+      toastify.error(t('order.updateFailed'));
+    }
+    setIsLoading(false);
+  }, [selectOrder, t, fetchDataOrders]);
+
+  const handleCloseForm = useCallback(() => {
+    setSelectOrder(null);
+    setIsOpenForm(false);
+  }, []);
+
+  const handleCloseAlertConfirm = useCallback(() => {
+    setSelectOrder(null);
+    setIsOpenAlertConfirm(false);
+  }, []);
 
   return (
-    <main className="bg-background space-y-2">
-      {/* Header */}
+    <main className="space-y-5">
       <Suspense fallback={<LoadingSpinner />}>
         <ProductRatingForm
           id={selectOrder}
           open={isOpenForm}
-          onClose={handleColseForm}
+          onClose={handleCloseForm}
         />
       </Suspense>
       <Suspense fallback={<LoadingSpinner />}>
         <AlertConfirm
           open={isOpenAlertConfirm}
-          onClose={handleColseAlertConfirm}
+          onClose={handleCloseAlertConfirm}
           onConfirm={handleSubmitReceived}
           description={t('order.confirmReceivedDescription')}
         />
       </Suspense>
-      <div className="sticky top-0 bg-background border-b border-border">
-        {/* Tabs */}
-        <div className="max-w-7xl mx-auto">
-          <Tabs
-            value={activeTab}
-            onValueChange={handleChangeTab}
-            className="w-full"
-          >
-            <TabsList className="w-full justify-start bg-transparent border-b border-border rounded-none h-auto p-0 gap-0 overflow-x-auto overflow-y-hidden scrollbar-hide">
-              {tabs.map((tab) => (
-                <TabsTrigger
-                  key={tab.value}
-                  value={tab.value}
-                  className="rounded-none border-0 border-b-2 border-transparent data-[state=active]:border-orange-600 data-[state=active]:shadow-none data-[state=active]:text-orange-600 text-muted-foreground hover:text-orange-600 px-4 py-3 font-medium text-sm "
-                >
-                  {tab.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+
+      {/* Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <ShoppingBag className="h-5 w-5 text-rose-600" />
+            {t('userMenu.myOrders', 'Đơn hàng của tôi')}
+            {!isLoading && (
+              <Badge variant="secondary" className="text-xs font-medium">
+                {totalItem}
+              </Badge>
+            )}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Theo dõi trạng thái vận chuyển, thanh toán và đánh giá đơn hàng.
+          </p>
         </div>
-      </div>
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-4 relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
-          <Input
-            type="text"
-            placeholder={t('order.searchPlaceholder')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-muted/50 border-border rounded-lg text-sm"
+
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={fetchDataOrders}
+          disabled={isLoading}
+          className="rounded-xl cursor-pointer"
+        >
+          <RefreshCw
+            className={`mr-1.5 h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
           />
+          Tải lại
+        </Button>
+      </div>
+
+      {/* Tabs + Search Card */}
+      <div className="rounded-2xl border border-border/70 bg-card shadow-xs overflow-hidden">
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as OrderStatus | '')}
+          className="w-full"
+        >
+          <TabsList className="w-full justify-start bg-transparent border-b border-border/60 rounded-none h-auto p-0 gap-0 overflow-x-auto overflow-y-hidden hide-scrollbar">
+            {tabs.map((tab) => (
+              <TabsTrigger
+                key={tab.value || 'ALL'}
+                value={tab.value}
+                className="rounded-none border-0 border-b-2 border-transparent data-[state=active]:border-rose-600 data-[state=active]:shadow-none data-[state=active]:text-rose-600 text-muted-foreground hover:text-foreground px-4 py-3 font-medium text-xs sm:text-sm whitespace-nowrap cursor-pointer"
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        <div className="p-3.5 bg-muted/20">
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+            <Input
+              type="text"
+              placeholder={t('order.searchPlaceholder')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 pr-9 bg-background border-border/70 rounded-xl text-sm"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Xóa tìm kiếm"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Orders List */}
       <OrderList
-        orders={orders}
+        orders={filteredOrders}
         isLoading={isLoading}
         page={page}
         limit={limit}
         totalItem={totalItem}
         handleProductRating={handleProductRating}
         handleConfirnReceived={handleConfirnReceived}
+        onOrderUpdated={fetchDataOrders}
       />
     </main>
   );

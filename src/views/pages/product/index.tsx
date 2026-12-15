@@ -1,6 +1,20 @@
 'use client';
 
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+
 import CartProduct from '@/components/CardProduct';
+import { LoadingSpinner } from '@/components/loading/LoadingSpinner';
+import CartProductSkeleton from '@/components/skeleton/CartProductSkeleton';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -10,18 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Rating, RatingButton } from '@/components/ui/shadcn-io/rating';
-import { Suspense, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Icon } from '@iconify/react';
-import { useSearchStore } from '@/stores/useSearchStore';
-import { getSearchProduct } from '@/services/search.service';
-import { TParamsSearch } from '@/types/params';
-import CartProductSkeleton from '@/components/skeleton/CartProductSkeleton';
-import ProductNotFound from './ProductNotFound';
-import { LoadingSpinner } from '@/components/loading/LoadingSpinner';
-import { useTranslation } from 'react-i18next';
-import { ProductFilter } from './partials/ProductFilter';
 import {
   Sheet,
   SheetContent,
@@ -29,7 +31,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { Filter } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { getSearchProduct } from '@/services/search.service';
+import { useSearchStore } from '@/stores/useSearchStore';
+import { TParamsSearch } from '@/types/params';
+import ProductNotFound from './ProductNotFound';
+import { ProductFilter } from './partials/ProductFilter';
 
 type TSearchProducts = {
   total: number;
@@ -38,62 +45,185 @@ type TSearchProducts = {
   products: any[];
 };
 
+const SORT_OPTIONS: Array<{
+  value: 'popular' | 'new' | 'bestseller';
+  labelKey: string;
+}> = [
+  { value: 'popular', labelKey: 'search.popular' },
+  { value: 'new', labelKey: 'search.newest' },
+  { value: 'bestseller', labelKey: 'search.bestseller' },
+];
+
 export const ProductListPage = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { searchText, setSearchText } = useSearchStore();
 
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [searchProducts, setSearchProducts] = useState<TSearchProducts>({
     total: 0,
     page: 1,
-    limit: 12,
+    limit: 20,
     products: [],
   });
   const [loading, setLoading] = useState(true);
 
-  const filters = {
-    keyword: searchParams.get('keyword') || '',
-    order: searchParams.get('order') || '',
-    orderBy: searchParams.get('orderBy') || '',
-    rating: searchParams.get('rating') || '',
-    categoryIds: searchParams.get('categoryIds') || '',
-    brands: searchParams.get('brands') || '',
-    minPrice: searchParams.get('minPrice') || '',
-    maxPrice: searchParams.get('maxPrice') || '',
-    page: searchParams.get('page') || '1',
-    limit: searchParams.get('limit') || '20',
-  };
+  const filters = useMemo(
+    () => ({
+      keyword: searchParams.get('keyword') || '',
+      order: searchParams.get('order') || '',
+      orderBy: searchParams.get('orderBy') || '',
+      rating: searchParams.get('rating') || '',
+      categoryIds: searchParams.get('categoryIds') || '',
+      minPrice: searchParams.get('minPrice') || '',
+      maxPrice: searchParams.get('maxPrice') || '',
+      location: searchParams.get('location') || '',
+      shipping: searchParams.get('shipping') || '',
+      page: Number(searchParams.get('page') || '1'),
+      limit: Number(searchParams.get('limit') || '20'),
+    }),
+    [searchParams],
+  );
 
-  const updateFilter = (key: string, value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+  const updateFilter = useCallback(
+    (key: string, value: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value) params.set(key, value);
+      else params.delete(key);
+      if (key !== 'page') params.delete('page');
+      const query = params.toString();
+      router.replace(query ? `?${query}` : '?');
+    },
+    [router, searchParams],
+  );
 
-    if (value) params.set(key, value);
-    else params.delete(key);
+  const updateMultipleFilters = useCallback(
+    (updates: Record<string, string>) => {
+      const params = new URLSearchParams(searchParams.toString());
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value) params.set(key, value);
+        else params.delete(key);
+      });
+      const query = params.toString();
+      router.replace(query ? `?${query}` : '?');
+    },
+    [router, searchParams],
+  );
 
-    router.replace(`?${params.toString()}`);
-  };
+  const clearFilters = useCallback(() => {
+    const params = new URLSearchParams();
+    if (filters.keyword) params.set('keyword', filters.keyword);
+    const query = params.toString();
+    router.replace(query ? `?${query}` : '?');
+  }, [filters.keyword, router]);
 
-  const fetchProduct = async (params: TParamsSearch) => {
-    try {
-      const res = await getSearchProduct(params);
-      setSearchProducts(res.data);
-    } finally {
-      setLoading(false);
+  const activeChips = useMemo(() => {
+    const chips: Array<{ key: string; label: string; onRemove: () => void }> =
+      [];
+
+    if (filters.minPrice || filters.maxPrice) {
+      const minText = filters.minPrice
+        ? `${Number(filters.minPrice).toLocaleString('vi-VN')}₫`
+        : '0₫';
+      const maxText = filters.maxPrice
+        ? `${Number(filters.maxPrice).toLocaleString('vi-VN')}₫`
+        : '∞';
+      chips.push({
+        key: 'price',
+        label: `Giá: ${minText} - ${maxText}`,
+        onRemove: () => updateMultipleFilters({ minPrice: '', maxPrice: '' }),
+      });
     }
-  };
+
+    if (filters.categoryIds) {
+      const count = filters.categoryIds.split(',').filter(Boolean).length;
+      chips.push({
+        key: 'categoryIds',
+        label: `Danh mục (${count})`,
+        onRemove: () => updateFilter('categoryIds', ''),
+      });
+    }
+
+    if (filters.rating) {
+      chips.push({
+        key: 'rating',
+        label: `Từ ${filters.rating} sao`,
+        onRemove: () => updateFilter('rating', ''),
+      });
+    }
+
+    if (filters.location) {
+      chips.push({
+        key: 'location',
+        label: `Nơi bán: ${filters.location}`,
+        onRemove: () => updateFilter('location', ''),
+      });
+    }
+
+    if (filters.shipping) {
+      chips.push({
+        key: 'shipping',
+        label: `Vận chuyển: ${filters.shipping}`,
+        onRemove: () => updateFilter('shipping', ''),
+      });
+    }
+
+    return chips;
+  }, [filters, updateFilter, updateMultipleFilters]);
 
   useEffect(() => {
-    fetchProduct({
-      keyword: filters.keyword,
-      order: filters.order ? (filters.order as 'asc' | 'desc') : 'asc',
-      // rating: Number(filters.rating),
-      page: Number(filters.page),
-      limit: Number(filters.limit),
-      categoryIds: filters.categoryIds,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+    let active = true;
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const params: TParamsSearch = {
+          keyword: filters.keyword || undefined,
+          order:
+            filters.order === 'asc' || filters.order === 'desc'
+              ? filters.order
+              : undefined,
+          orderBy:
+            filters.orderBy === 'popular' ||
+            filters.orderBy === 'new' ||
+            filters.orderBy === 'bestseller'
+              ? filters.orderBy
+              : undefined,
+          rating: filters.rating ? Number(filters.rating) : undefined,
+          minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
+          maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+          categoryIds: filters.categoryIds || undefined,
+          page: filters.page,
+          limit: filters.limit,
+        };
+
+        const res = await getSearchProduct(params);
+        if (!active) return;
+        const payload = res?.data ?? {};
+        setSearchProducts({
+          total: Number(payload.total ?? payload.products?.length ?? 0),
+          page: Number(payload.page ?? filters.page),
+          limit: Number(payload.limit ?? filters.limit),
+          products: Array.isArray(payload.products) ? payload.products : [],
+        });
+      } catch {
+        if (!active) return;
+        setSearchProducts({
+          total: 0,
+          page: filters.page,
+          limit: filters.limit,
+          products: [],
+        });
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void fetchProducts();
+    return () => {
+      active = false;
+    };
+  }, [filters]);
 
   useEffect(() => {
     const urlKeyword = searchParams.get('keyword') || '';
@@ -102,108 +232,232 @@ export const ProductListPage = () => {
     }
   }, [searchParams, searchText, setSearchText]);
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil((searchProducts.total || 0) / (filters.limit || 20)),
+  );
+
   return (
     <Suspense fallback={<LoadingSpinner />}>
-      <div className="container max-w-7xl mx-auto px-4 py-6">
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* DESKTOP FILTER SIDEBAR */}
-          <aside className="hidden lg:block w-64 flex-shrink-0">
-            <ProductFilter updateFilter={updateFilter} router={router} />
-          </aside>
+      <div className="min-h-[calc(100vh-140px)] bg-muted/25">
+        <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6">
+          <div className="flex flex-col items-start gap-6 lg:flex-row">
+            {/* DESKTOP FILTER SIDEBAR */}
+            <aside className="sticky top-24 hidden w-[272px] shrink-0 rounded-2xl border border-border/70 bg-card p-4 shadow-xs lg:block">
+              <ProductFilter
+                updateFilter={updateFilter}
+                updateMultipleFilters={updateMultipleFilters}
+                clearFilters={clearFilters}
+                activeFilterCount={activeChips.length}
+              />
+            </aside>
 
-          {/* MAIN CONTENT AREA */}
-          <main className="flex-1 space-y-4">
-            {/* MOBILE HEADER & FILTER TRIGGER */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <Icon
-                  icon="stash:light-bulb-exclamation"
-                  width="24"
-                  height="24"
-                  className="text-gray-400"
-                />
-                <h1 className="text-sm md:text-base font-medium">
-                  {t('search.searchResults')} <span className="text-red-500">{`'${searchText}'`}</span>
-                </h1>
-              </div>
+            {/* MAIN CONTENT AREA */}
+            <main className="min-w-0 flex-1 space-y-4">
+              {/* Search Result Summary Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3.5 shadow-xs">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                    <Search className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h1 className="truncate text-sm font-semibold text-foreground sm:text-base">
+                      {filters.keyword ? (
+                        <>
+                          {t('search.searchResults')}{' '}
+                          <span className="font-bold text-rose-600 dark:text-rose-400">
+                            &ldquo;{filters.keyword}&rdquo;
+                          </span>
+                        </>
+                      ) : (
+                        'Tất cả sản phẩm'
+                      )}
+                    </h1>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {loading
+                        ? 'Đang tìm kiếm sản phẩm...'
+                        : `Tìm thấy ${searchProducts.total.toLocaleString('vi-VN')} sản phẩm`}
+                    </p>
+                  </div>
+                </div>
 
-              <div className="flex items-center gap-2">
-                {/* Mobile Filter Trigger */}
-                <Sheet>
+                {/* Mobile Filter Sheet Trigger */}
+                <Sheet open={mobileFilterOpen} onOpenChange={setMobileFilterOpen}>
                   <SheetTrigger asChild>
-                    <Button variant="outline" size="sm" className="lg:hidden flex items-center gap-2 h-9 px-4 border-gray-200">
-                      <Filter className="w-4 h-4" />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-9 rounded-xl border-border/70 px-3.5 lg:hidden"
+                    >
+                      <SlidersHorizontal className="mr-1.5 h-4 w-4" />
                       {t('search.filterTitle')}
+                      {activeChips.length > 0 && (
+                        <Badge
+                          variant="secondary"
+                          className="ml-1.5 rounded-full bg-rose-500/15 px-1.5 py-0 text-[10px] font-bold text-rose-600 dark:text-rose-400"
+                        >
+                          {activeChips.length}
+                        </Badge>
+                      )}
                     </Button>
                   </SheetTrigger>
-                  <SheetContent side="left" className="w-[300px] overflow-y-auto py-6 px-2">
-                    <SheetHeader className="mb-4">
-                      <SheetTitle className="text-left">{t('search.filterTitle')}</SheetTitle>
+                  <SheetContent
+                    side="left"
+                    className="w-[310px] overflow-y-auto px-4 py-6"
+                  >
+                    <SheetHeader className="mb-4 text-left">
+                      <SheetTitle>{t('search.filterTitle')}</SheetTitle>
                     </SheetHeader>
-                    <ProductFilter updateFilter={updateFilter} router={router} />
+                    <ProductFilter
+                      updateFilter={updateFilter}
+                      updateMultipleFilters={updateMultipleFilters}
+                      clearFilters={clearFilters}
+                      activeFilterCount={activeChips.length}
+                      closeSheet={() => setMobileFilterOpen(false)}
+                    />
                   </SheetContent>
                 </Sheet>
               </div>
-            </div>
 
-            {/* SORT BAR - Better Responsive Scroll */}
-            <div className="bg-card shadow-sm border border-gray-100 px-4 py-2 rounded-lg flex flex-col md:flex-row md:items-center gap-4">
-              <div className="flex items-center gap-3 flex-wrap flex-1">
-                <span className="text-sm font-semibold whitespace-nowrap">{t('search.sortBy')}:</span>
-                
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap overflow-x-auto no-scrollbar py-1">
-                  {[
-                    { label: t('search.popular'), value: 'popular' },
-                    { label: t('search.newest'), value: 'new' },
-                    { label: t('search.bestseller'), value: 'bestseller' }
-                  ].map((btn) => (
-                    <button
-                      key={btn.value}
-                      className={`px-4 py-1.5 text-sm rounded-md transition-colors whitespace-nowrap border
-                        ${filters.orderBy === btn.value 
-                          ? 'bg-red-500 text-white border-red-500 shadow-sm' 
-                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
-                      onClick={() => updateFilter('orderBy', btn.value)}
-                    >
-                      {btn.label}
-                    </button>
-                  ))}
+              {/* Sort Bar */}
+              <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-xs font-semibold text-muted-foreground sm:text-sm">
+                    {t('search.sortBy')}:
+                  </span>
+                  {SORT_OPTIONS.map((btn) => {
+                    const isActive = filters.orderBy === btn.value;
+                    return (
+                      <button
+                        key={btn.value}
+                        type="button"
+                        onClick={() =>
+                          updateFilter('orderBy', isActive ? '' : btn.value)
+                        }
+                        className={cn(
+                          'cursor-pointer whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm',
+                          isActive
+                            ? 'bg-rose-600 text-white shadow-xs'
+                            : 'border border-border/70 bg-muted/40 text-foreground hover:bg-muted',
+                        )}
+                      >
+                        {t(btn.labelKey)}
+                      </button>
+                    );
+                  })}
                 </div>
+
+                <Select
+                  value={filters.order || undefined}
+                  onValueChange={(v) => updateFilter('order', v)}
+                >
+                  <SelectTrigger className="h-9 w-full rounded-xl border-border/70 bg-background text-xs sm:w-[190px] sm:text-sm">
+                    <SelectValue placeholder={t('search.price')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="asc">{t('search.priceAsc')}</SelectItem>
+                      <SelectItem value="desc">
+                        {t('search.priceDesc')}
+                      </SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
               </div>
 
-              <Select
-                value={filters.order}
-                onValueChange={(v) => updateFilter('order', v)}
-              >
-                <SelectTrigger className="w-full md:w-[180px] h-9 border-gray-200">
-                  <SelectValue placeholder={t('search.price')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="asc">{t('search.priceAsc')}</SelectItem>
-                    <SelectItem value="desc">{t('search.priceDesc')}</SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* PRODUCT GRID */}
-            <div className="relative grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 items-stretch min-h-[400px]">
-              {loading ? (
-                Array.from({ length: 12 }).map((_, i) => (
-                  <CartProductSkeleton key={i} />
-                ))
-              ) : searchProducts.products.length > 0 ? (
-                searchProducts.products.map((product, index) => (
-                  <CartProduct key={index} data={product} />
-                ))
-              ) : (
-                <div className="col-span-full py-20 flex flex-col items-center justify-center">
-                  <ProductNotFound />
+              {/* Active Filter Chips */}
+              {activeChips.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Đang lọc:
+                  </span>
+                  {activeChips.map((chip) => (
+                    <span
+                      key={chip.key}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-medium text-rose-700 dark:text-rose-300"
+                    >
+                      {chip.label}
+                      <button
+                        type="button"
+                        onClick={chip.onRemove}
+                        aria-label={`Bỏ lọc ${chip.label}`}
+                        className="cursor-pointer rounded-full p-0.5 hover:bg-rose-500/20"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="cursor-pointer text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  >
+                    Xóa tất cả
+                  </button>
                 </div>
               )}
-            </div>
-          </main>
+
+              {/* PRODUCT GRID */}
+              <div className="relative grid min-h-[420px] grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+                {loading ? (
+                  Array.from({ length: 12 }).map((_, i) => (
+                    <CartProductSkeleton key={i} />
+                  ))
+                ) : searchProducts.products.length > 0 ? (
+                  searchProducts.products.map((product, index) => (
+                    <CartProduct
+                      key={product.id ?? product.slugId ?? index}
+                      data={product}
+                    />
+                  ))
+                ) : (
+                  <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-card py-16">
+                    <ProductNotFound />
+                  </div>
+                )}
+              </div>
+
+              {/* Pagination */}
+              {!loading && totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={filters.page <= 1}
+                    onClick={() =>
+                      updateFilter('page', String(Math.max(1, filters.page - 1)))
+                    }
+                    className="h-9 rounded-xl border-border/70"
+                  >
+                    <ChevronLeft className="mr-1 h-4 w-4" />
+                    Trước
+                  </Button>
+                  <span className="px-3 text-xs font-medium text-muted-foreground tabular-nums sm:text-sm">
+                    Trang <b className="text-foreground">{filters.page}</b> /{' '}
+                    {totalPages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={filters.page >= totalPages}
+                    onClick={() =>
+                      updateFilter(
+                        'page',
+                        String(Math.min(totalPages, filters.page + 1)),
+                      )
+                    }
+                    className="h-9 rounded-xl border-border/70"
+                  >
+                    Sau
+                    <ChevronRight className="ml-1 h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </main>
+          </div>
         </div>
       </div>
     </Suspense>

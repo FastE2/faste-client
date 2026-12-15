@@ -1,8 +1,10 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
+import { getDefaultWidgetViewConfig } from '@/configs/widget-template';
+import { cn } from '@/lib/utils';
 import { getAllProductsPublicByShop } from '@/services/product.service';
 import { Widget } from '@/types/widget';
-import { useEffect, useState } from 'react';
 import CartProduct from '../CardProduct';
 
 interface ProductsWidgetProps {
@@ -11,104 +13,120 @@ interface ProductsWidgetProps {
   shopId?: number | null;
 }
 
+const FALLBACK_PRODUCTS = [
+  {
+    name: 'iPhone 15 Pro Max',
+    basePrice: '29990000',
+    slugId: '#',
+    images: [''],
+  },
+  {
+    name: 'Samsung Galaxy S24',
+    basePrice: '22990000',
+    slugId: '#',
+    images: [''],
+  },
+  {
+    name: 'MacBook Air M3',
+    basePrice: '28990000',
+    slugId: '#',
+    images: [''],
+  },
+  {
+    name: 'iPad Pro 2024',
+    basePrice: '24990000',
+    slugId: '#',
+    images: [''],
+  },
+];
+
 export default function ProductsWidget({
   widget,
-  data,
   shopId,
 }: ProductsWidgetProps) {
   const [dataProducts, setDataProducts] = useState<any[]>([]);
-  const products = [
-    {
-      name: 'iPhone 15 Pro Max',
-      basePrice: '29990000',
-      slugId: '#',
-      images: [''],
-    },
-    {
-      name: 'Samsung Galaxy S24',
-      basePrice: '22990000',
-      slugId: '#',
-      images: [''],
-    },
-    {
-      name: 'MacBook Air M3',
-      basePrice: '28990000',
-      slugId: '#',
-      images: [''],
-    },
-    {
-      name: 'iPad Pro 2024',
-      basePrice: '24990000',
-      slugId: '#',
-      images: [''],
-    },
-  ];
-  const fetchProductByShop = async (shopId: number) => {
-    const res = await getAllProductsPublicByShop(shopId);
-    if (!res.error) {
-      setDataProducts(res.data.data);
-    }
-  };
+  const defaults = getDefaultWidgetViewConfig(widget.type);
+  const cfg = { ...defaults, ...(widget.viewConfig ?? {}) };
+
+  const title = cfg.title || 'Sản phẩm nổi bật';
+  const limit = Number(cfg.limit) || 8;
+  const columns = Number(cfg.columns) || 4;
+  const showViewAll = cfg.showViewAll !== false;
+
+  const selectedProductIds = useMemo<number[]>(
+    () =>
+      Array.isArray(cfg.productIds)
+        ? cfg.productIds.map(Number).filter(Number.isFinite)
+        : [],
+    [cfg.productIds],
+  );
+
   useEffect(() => {
+    let active = true;
+    const fetchProductByShop = async (id: number) => {
+      const res = await getAllProductsPublicByShop(id);
+      if (active && !res.error) {
+        const list = res?.data?.data ?? [];
+        setDataProducts(Array.isArray(list) ? list : []);
+      }
+    };
+
     if (shopId) {
-      fetchProductByShop(shopId);
+      void fetchProductByShop(shopId);
     } else {
-      setDataProducts(products);
+      setDataProducts(FALLBACK_PRODUCTS);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    return () => {
+      active = false;
+    };
   }, [shopId]);
 
+  const gridColsClass =
+    columns === 2
+      ? 'grid-cols-2'
+      : columns === 3
+        ? 'grid-cols-2 sm:grid-cols-3'
+        : columns === 6
+          ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+          : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+
+  const displayedProducts = useMemo(() => {
+    if (selectedProductIds.length > 0 && shopId) {
+      const productMap = new Map(
+        dataProducts.map((item) => [Number(item.id), item]),
+      );
+      const picked = selectedProductIds
+        .map((id) => productMap.get(id))
+        .filter(Boolean);
+      return picked.slice(0, limit);
+    }
+    return dataProducts.slice(0, limit);
+  }, [dataProducts, limit, selectedProductIds, shopId]);
+
   return (
-    <div className="rounded-lg bg-background p-3 shadow-sm">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-900">
-          Sản phẩm nổi bật
+    <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-foreground sm:text-base">
+          {title}
         </h3>
-        <button className="text-xs font-medium text-blue-500">
-          Xem tất cả
-        </button>
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
-        {dataProducts ? (
-          dataProducts.map((product, index) => (
-            <CartProduct key={index} data={product} />
-          ))
-        ) : (
-          <div>Not found</div>
+        {showViewAll && (
+          <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+            Xem tất cả
+          </span>
         )}
       </div>
-      {/* <div className="grid grid-cols-2 gap-2">
-        {products.map((product, index) => (
-          <div
-            key={index}
-            className="rounded-lg border bg-white overflow-hidden"
-          >
-            <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-              <span className="text-4xl">📱</span>
-            </div>
-            <div className="p-2">
-              <h4 className="text-xs font-medium text-gray-900 line-clamp-2 leading-tight">
-                {product.name}
-              </h4>
-              <div className="mt-1.5 flex items-center gap-1">
-                <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                <span className="text-xs text-gray-600">{product.rating}</span>
-                <span className="text-xs text-gray-400">
-                  | Đã bán {product.sold}
-                </span>
-              </div>
-              <div className="mt-1.5">
-                <p className="text-sm font-bold text-red-500">
-                  ₫{product.price}
-                </p>
-                <p className="text-xs text-gray-400 line-through">
-                  ₫{product.oldPrice}
-                </p>
-              </div>
-            </div>
+      <div className={cn('grid gap-3', gridColsClass)}>
+        {displayedProducts.length > 0 ? (
+          displayedProducts.map((product, index) => (
+            <CartProduct key={product.id ?? index} data={product} />
+          ))
+        ) : (
+          <div className="col-span-full py-8 text-center text-xs text-muted-foreground">
+            Chưa có sản phẩm nào để hiển thị.
           </div>
-        ))}
-      </div> */}
-    </div>
+        )}
+      </div>
+    </section>
   );
 }

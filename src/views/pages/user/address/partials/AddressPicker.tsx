@@ -1,8 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { MapPin, Check, ChevronRight, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, ChevronRight, Loader2, MapPin, Search } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -10,13 +11,12 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import {
   getDistricts,
   getStates,
   getWards,
 } from '@/services/provinces.service';
-import { useEffect, useState, useMemo, useCallback } from 'react';
-import { DIVISION_LEVEL } from '@/enums/division-level.constant';
 
 const LEVELS = {
   STATE: 'state',
@@ -49,7 +49,7 @@ const ProvinceSkeleton = () => (
     {[...Array(6)].map((_, i) => (
       <div
         key={i}
-        className="h-9 w-full animate-pulse rounded-md bg-muted/60"
+        className="h-9 w-full animate-pulse rounded-lg bg-muted/60"
       />
     ))}
   </div>
@@ -64,6 +64,7 @@ export function AddressPicker({
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>(LEVELS.STATE);
   const [loading, setLoading] = useState(false);
+  const [query, setQuery] = useState('');
 
   const [data, setData] = useState({
     states: [] as ProvinceItem[],
@@ -76,6 +77,11 @@ export function AddressPicker({
     district: null as ProvinceItem | null,
     ward: null as ProvinceItem | null,
   });
+
+  const hasSelection =
+    Boolean(selected.state || selected.district || selected.ward) ||
+    Boolean(initialLabel) ||
+    Boolean(value && Number(value) > 0);
 
   const displayValue = useMemo(() => {
     const parts = [
@@ -115,21 +121,22 @@ export function AddressPicker({
 
   useEffect(() => {
     if (open && data.states.length === 0) {
-      fetchProvinces(LEVELS.STATE);
+      void fetchProvinces(LEVELS.STATE);
     }
   }, [open, data.states.length, fetchProvinces]);
 
-  const handleSelect = async (item: ProvinceItem, level: string) => {
+  const handleSelect = (item: ProvinceItem, level: string) => {
+    setQuery('');
     if (level === LEVELS.STATE) {
       setSelected({ state: item, district: null, ward: null });
       setData((prev) => ({ ...prev, districts: [], wards: [] }));
       setActiveTab(LEVELS.DISTRICT);
-      fetchProvinces(LEVELS.DISTRICT, item.id);
+      void fetchProvinces(LEVELS.DISTRICT, item.id);
     } else if (level === LEVELS.DISTRICT) {
       setSelected((prev) => ({ ...prev, district: item, ward: null }));
       setData((prev) => ({ ...prev, wards: [] }));
       setActiveTab(LEVELS.WARD);
-      fetchProvinces(LEVELS.WARD, item.id);
+      void fetchProvinces(LEVELS.WARD, item.id);
     } else {
       setSelected((prev) => ({ ...prev, ward: item }));
       onChange({
@@ -142,26 +149,35 @@ export function AddressPicker({
     }
   };
 
+  const filterList = (list: ProvinceItem[]) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((item) => item.name.toLowerCase().includes(q));
+  };
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          type="button"
           variant="outline"
           role="combobox"
           aria-expanded={open}
           className={cn(
-            'w-full justify-between font-normal h-11 border-input hover:bg-accent transition-all',
-            !value && 'text-muted-foreground',
+            'h-10 w-full justify-between rounded-xl border-border/70 bg-background font-normal transition-all hover:bg-muted/40',
+            !hasSelection && 'text-muted-foreground',
           )}
         >
-          <div className="flex items-center gap-2 truncate mr-2">
+          <div className="mr-2 flex items-center gap-2 truncate">
             <MapPin
               className={cn(
                 'h-4 w-4 shrink-0',
-                value ? 'text-primary' : 'text-muted-foreground',
+                hasSelection
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-muted-foreground',
               )}
             />
-            <span className="truncate">{displayValue}</span>
+            <span className="truncate text-sm">{displayValue}</span>
           </div>
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin opacity-50" />
@@ -177,48 +193,70 @@ export function AddressPicker({
       </PopoverTrigger>
 
       <PopoverContent
-        className="w-full md:w-[550px] p-0 shadow-xl border-muted"
+        className="w-[320px] overflow-hidden rounded-2xl border-border/70 p-0 shadow-xl sm:w-[460px]"
         align="start"
       >
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="w-full grid grid-cols-3 h-12 bg-muted/20 rounded-none border-b p-0">
+        <Tabs
+          value={activeTab}
+          onValueChange={(next) => {
+            setActiveTab(next);
+            setQuery('');
+          }}
+          className="w-full"
+        >
+          <TabsList className="grid h-11 w-full grid-cols-3 rounded-none border-b border-border/60 bg-muted/30 p-0">
             <TabsTrigger
               value={LEVELS.STATE}
-              className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"
+              className="rounded-none border-0 border-b-2 border-transparent text-xs font-medium data-[state=active]:border-rose-600 data-[state=active]:bg-transparent data-[state=active]:text-rose-600 data-[state=active]:shadow-none"
             >
               Tỉnh/Thành
             </TabsTrigger>
             <TabsTrigger
               value={LEVELS.DISTRICT}
               disabled={!selected.state}
-              className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"
+              className="rounded-none border-0 border-b-2 border-transparent text-xs font-medium data-[state=active]:border-rose-600 data-[state=active]:bg-transparent data-[state=active]:text-rose-600 data-[state=active]:shadow-none"
             >
               Quận/Huyện
             </TabsTrigger>
             <TabsTrigger
               value={LEVELS.WARD}
               disabled={!selected.district}
-              className="rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary"
+              className="rounded-none border-0 border-b-2 border-transparent text-xs font-medium data-[state=active]:border-rose-600 data-[state=active]:bg-transparent data-[state=active]:text-rose-600 data-[state=active]:shadow-none"
             >
               Phường/Xã
             </TabsTrigger>
           </TabsList>
 
-          <div className="max-h-[320px] overflow-y-auto p-1 custom-scrollbar">
+          {/* Quick Search Filter */}
+          <div className="border-b border-border/60 px-3 py-2">
+            <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-muted/30 px-2.5 py-1.5">
+              <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Tìm nhanh..."
+                className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="custom-scrollbar max-h-[280px] overflow-y-auto p-1.5">
             {/* TỈNH / THÀNH */}
             <TabsContent value={LEVELS.STATE} className="m-0 outline-none">
               {loading && activeTab === LEVELS.STATE ? (
                 <ProvinceSkeleton />
               ) : (
                 <div className="grid grid-cols-1 gap-0.5">
-                  {data.states.map((item) => (
+                  {filterList(data.states).map((item) => (
                     <Button
                       key={item.id}
+                      type="button"
                       variant="ghost"
                       className={cn(
-                        'w-full justify-start font-normal h-10 px-3',
+                        'h-9 w-full justify-start rounded-lg px-3 text-sm font-normal',
                         selected.state?.id === item.id &&
-                          'bg-primary/5 text-primary font-medium',
+                          'bg-rose-500/10 font-medium text-rose-600 dark:text-rose-400',
                       )}
                       onClick={() => handleSelect(item, LEVELS.STATE)}
                     >
@@ -239,18 +277,19 @@ export function AddressPicker({
               ) : (
                 <div className="grid grid-cols-1 gap-0.5">
                   {data.districts.length === 0 && !loading && (
-                    <div className="py-12 text-center text-sm text-muted-foreground">
+                    <div className="py-10 text-center text-xs text-muted-foreground">
                       Vui lòng chọn Tỉnh/Thành trước
                     </div>
                   )}
-                  {data.districts.map((item) => (
+                  {filterList(data.districts).map((item) => (
                     <Button
                       key={item.id}
+                      type="button"
                       variant="ghost"
                       className={cn(
-                        'w-full justify-start font-normal h-10 px-3',
+                        'h-9 w-full justify-start rounded-lg px-3 text-sm font-normal',
                         selected.district?.id === item.id &&
-                          'bg-primary/5 text-primary font-medium',
+                          'bg-rose-500/10 font-medium text-rose-600 dark:text-rose-400',
                       )}
                       onClick={() => handleSelect(item, LEVELS.DISTRICT)}
                     >
@@ -271,18 +310,19 @@ export function AddressPicker({
               ) : (
                 <div className="grid grid-cols-1 gap-0.5">
                   {data.wards.length === 0 && !loading && (
-                    <div className="py-12 text-center text-sm text-muted-foreground">
+                    <div className="py-10 text-center text-xs text-muted-foreground">
                       Vui lòng chọn Quận/Huyện trước
                     </div>
                   )}
-                  {data.wards.map((item) => (
+                  {filterList(data.wards).map((item) => (
                     <Button
                       key={item.id}
+                      type="button"
                       variant="ghost"
                       className={cn(
-                        'w-full justify-start font-normal h-10 px-3',
+                        'h-9 w-full justify-start rounded-lg px-3 text-sm font-normal',
                         Number(value) === item.id &&
-                          'bg-primary/5 text-primary font-medium',
+                          'bg-rose-500/10 font-medium text-rose-600 dark:text-rose-400',
                       )}
                       onClick={() => handleSelect(item, LEVELS.WARD)}
                     >

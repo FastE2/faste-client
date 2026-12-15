@@ -56,11 +56,11 @@ export const USER_MENU_ITEMS: IMenuItem[] = [
   //     },
   //   ],
   // },
-  // {
-  //   title: 'Kho voucher',
-  //   url: ROUTE_CONFIG.USER.VOUCHER_WALLET,
-  //   icon: 'mdi:voucher-outline',
-  // },
+  {
+    title: 'userMenu.voucherWallet',
+    url: ROUTE_CONFIG.USER.VOUCHER_WALLET,
+    icon: 'mdi:voucher-outline',
+  },
   {
     title: 'userMenu.wallet',
     icon: 'iconoir:wallet',

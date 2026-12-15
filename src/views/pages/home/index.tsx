@@ -10,6 +10,7 @@ import PrimaryProductCard from './partials/PrimaryProductCard';
 import Image from 'next/image';
 import Link from 'next/link';
 import WelcomePopup from './partials/WelcomePopup';
+import SidePromoBanners from './partials/SidePromoBanners';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import EmptyProductHome from './partials/EmptyProductHome';
@@ -33,6 +34,7 @@ const HomePage = (props: TProps) => {
   return (
     <div className="container mx-auto max-w-7xl px-4 py-4 pb-12 space-y-6">
       <WelcomePopup />
+      <SidePromoBanners />
 
       {/* Hero Banner & Highlights */}
       <BannerWeb />

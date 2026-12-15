@@ -15,8 +15,8 @@ export default function Page() {
       guestGuard={true}
       getLayout={(page: ReactNode) => <LayoutPublic>{page}</LayoutPublic>}
     >
-      <div className="bg-muted flex flex-col items-center justify-center p-6 md:p-10">
-        <div className="w-full max-w-sm md:max-w-3xl">
+      <div className="min-h-[calc(100vh-160px)] bg-muted/30 flex flex-col items-center justify-center px-4 py-8 sm:py-12">
+        <div className="w-full max-w-md md:max-w-4xl">
           <RegisterPage />
         </div>
       </div>
