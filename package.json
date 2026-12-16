@@ -16,7 +16,8 @@
     "prepare": "husky install",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "postbuild": "node --experimental-strip-types -e \"const config = await import('./aeo.config.ts'); const { generateAEOFiles, resolveConfig } = await import('aeo.js'); await generateAEOFiles(resolveConfig(config.default));\""
+    "postbuild": "node --experimental-strip-types -e \"const config = await import('./aeo.config.ts'); const { generateAEOFiles, resolveConfig } = await import('aeo.js'); await generateAEOFiles(resolveConfig(config.default));\"",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
