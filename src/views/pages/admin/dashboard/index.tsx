@@ -62,8 +62,14 @@ export default function AdminDashboardPage() {
 
   const overview = summary?.overview;
   const trendData = summary?.salesTrend || [];
-  const topProductsData = summary?.topProducts || [];
-  const topSellersData = summary?.topSellers || [];
+  const topProductsData = useMemo(
+    () => summary?.topProducts || [],
+    [summary?.topProducts],
+  );
+  const topSellersData = useMemo(
+    () => summary?.topSellers || [],
+    [summary?.topSellers],
+  );
 
   const maxSellerRevenue = useMemo(
     () => Math.max(...topSellersData.map((s) => s.totalRevenue), 1),

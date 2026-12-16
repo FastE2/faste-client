@@ -1,7 +1,7 @@
 'use client';
 
 // -- React --
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Image from 'next/image';
 
@@ -38,22 +38,34 @@ export const ProductDetailPage = () => {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   // -- Refs scroll cho sidebar --
-  const blockRefs = {
-    basic: useRef<HTMLDivElement>(null),
-    characteristics: useRef<HTMLDivElement>(null),
-    pricing: useRef<HTMLDivElement>(null),
-    description: useRef<HTMLDivElement>(null),
-    shipping: useRef<HTMLDivElement>(null),
-  };
+  const basicRef = useRef<HTMLDivElement>(null);
+  const characteristicsRef = useRef<HTMLDivElement>(null);
+  const pricingRef = useRef<HTMLDivElement>(null);
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  const shippingRef = useRef<HTMLDivElement>(null);
+
+  const blockRefs = useMemo(
+    () => ({
+      basic: basicRef,
+      characteristics: characteristicsRef,
+      pricing: pricingRef,
+      description: descriptionRef,
+      shipping: shippingRef,
+    }),
+    [],
+  );
 
   type BlockKey = keyof typeof blockRefs;
 
-  const scrollToBlock = useCallback((key: BlockKey) => {
-    blockRefs[key].current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  }, []);
+  const scrollToBlock = useCallback(
+    (key: BlockKey) => {
+      blockRefs[key].current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    },
+    [blockRefs],
+  );
 
   // -- Fetch Chi tiết Sản phẩm --
   const { data: product, isLoading } = useQuery({
