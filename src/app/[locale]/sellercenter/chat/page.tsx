@@ -39,7 +39,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import {
   Tooltip,
   TooltipContent,
@@ -211,6 +216,9 @@ const MediaViewer = ({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl p-0 overflow-hidden bg-black/90 border-none sm:rounded-xl">
+        <DialogTitle className="sr-only">
+          {type === 'image' ? 'Image preview' : 'Video preview'}
+        </DialogTitle>
         <div className="relative w-full h-[80vh] flex items-center justify-center">
           {type === 'image' ? (
             <Image

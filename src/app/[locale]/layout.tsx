@@ -6,7 +6,7 @@ import TranslationProvider from '@/providers/TranslationProvider';
 import initTranslations from '@/configs/i18n';
 import AppWrapper from '@/hocs/AppWrappers';
 import { LOCALE_MAP } from '@/constants/meta';
-import { getLocalizedAlternates, getSiteUrl } from '@/lib/seo';
+import { getSiteUrl } from '@/lib/seo';
 import { organizationJsonLd } from '@/lib/aeo/schema';
 import Script from 'next/script';
 
@@ -32,13 +32,10 @@ export async function generateMetadata({
 
     metadataBase: new URL(baseUrl),
 
-    alternates: getLocalizedAlternates(locale),
-
     openGraph: {
       locale: meta.lang.replace('-', '_'),
       title: meta.title,
       description: meta.desc,
-      url: new URL(getLocalizedAlternates(locale).canonical, baseUrl),
     },
   };
 }

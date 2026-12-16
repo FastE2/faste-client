@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { getPopupShown, setPopupShown } from '@/helpers/storage';
 import { X } from 'lucide-react';
 import Image from 'next/image';
@@ -45,6 +45,7 @@ const WelcomePopup = () => {
             flex items-center justify-center
           `}
         >
+          <DialogTitle className="sr-only">Welcome</DialogTitle>
           <div
             className={`
               relative
@@ -56,9 +57,10 @@ const WelcomePopup = () => {
           >
             <Button
               onClick={closePopup}
+              aria-label="Close"
               className="absolute top-2 right-2 z-10 w-8 h-8 bg-white/60 rounded-full"
             >
-              <X />
+              <X aria-hidden="true" />
             </Button>
 
             <Image
