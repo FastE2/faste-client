@@ -2,6 +2,7 @@ import { withAeo } from 'aeo.js/next'
 import { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   experimental: {
     optimizePackageImports: [
       'lucide-react',
