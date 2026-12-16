@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import dayjs from 'dayjs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,7 +75,7 @@ export default function AdminFlashSalePage() {
 
   const pageSize = 10;
 
-  const fetchFlashSales = async () => {
+  const fetchFlashSales = useCallback(async () => {
     setIsLoading(true);
     try {
       const res = await getAdminFlashSales({
@@ -97,11 +97,11 @@ export default function AdminFlashSalePage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [currentPage, selectedTab]);
 
   useEffect(() => {
     fetchFlashSales();
-  }, [currentPage, selectedTab]);
+  }, [fetchFlashSales]);
 
   const openCreate = () => {
     setEditingId(null);
